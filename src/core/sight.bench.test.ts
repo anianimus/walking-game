@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { bboxOfCoords, bearingDeg, distanceM } from '../geo/geo';
 import { GridIndex } from '../geo/spatialIndex';
-import { SIM_ROUTE } from '../platform/simRoute';
 import { wmX, wmY } from '../map/fog/geometry';
-import { paperTheme } from '../theme';
+import { nightTheme } from '../theme';
 import { OccluderCache, stepOutside, wmPerMetre } from './occluders';
 import { SeenGrid, type LightShape } from './seen';
 import { SeenMemory } from './seenMemory';
@@ -11,31 +10,20 @@ import { computeSight, newSight } from './sight';
 import type { Building } from './types';
 
 /**
- * How long a look takes: the walls, the sight and the paint at 20 spots along the demo walk,
- * between made-up houses. Prints the timings.
+ * How long a look takes on real streets: the walls, the sight and the paint at
+ * 20 spots along a real walk. Prints the timings; skipped when the local data is not there.
  */
+// Local data, not in the repository: the globs come back empty without it.
+const AREA = Object.values(import.meta.glob<string>('../../.context/gps/area.json', { query: '?raw', import: 'default' }));
+const SIM = Object.values(import.meta.glob<{ TRUTH: [number, number][] }>('../../.context/gps/sim.ts'));
 const RAD = Math.PI / 180;
-/** The demo walk as [lon, lat] points. */
-const TRUTH = Array.from({ length: SIM_ROUTE.length / 2 }, (_, i) => [SIM_ROUTE[2 * i], SIM_ROUTE[2 * i + 1]]);
 
-/** Made-up houses: a 12 m square every 20 m across the box around the demo walk, as flat closed rings. */
-function madeUpHouses(): number[][] {
-  const [w, s, e, n] = bboxOfCoords(SIM_ROUTE);
-  const dLat = 1 / 111_320, dLon = dLat / Math.cos(s * RAD);
-  const out: number[][] = [];
-  for (let lat = s; lat < n; lat += 20 * dLat) {
-    for (let lon = w; lon < e; lon += 20 * dLon) {
-      const x = lon + 12 * dLon, y = lat + 12 * dLat;
-      out.push([lon, lat, x, lat, x, y, lon, y, lon, lat]);
-    }
-  }
-  return out;
-}
-
-describe('sight benchmark', () => {
-  it('looks in a few milliseconds', () => {
+describe.skipIf(!AREA.length || !SIM.length)('sight benchmark', () => {
+  it('looks in a few milliseconds', async () => {
+    const area = JSON.parse(await AREA[0]()) as { houses: number[][] };
+    const { TRUTH } = await SIM[0]();
     const houses = new GridIndex<Building>();
-    madeUpHouses().forEach((coords, i) => houses.insert({ id: `h${i}`, coords, bbox: bboxOfCoords(coords) }));
+    area.houses.forEach((coords, i) => houses.insert({ id: `h${i}`, coords, bbox: bboxOfCoords(coords) }));
 
     // 20 spots evenly along the walk, facing the way it goes.
     const legs = TRUTH.slice(1).map((p, i) => distanceM(TRUTH[i][0], TRUTH[i][1], p[0], p[1]));
@@ -48,7 +36,7 @@ describe('sight benchmark', () => {
       spots.push({ lon: a[0] + (b[0] - a[0]) * f, lat: a[1] + (b[1] - a[1]) * f, heading: bearingDeg(a[0], a[1], b[0], b[1]) });
     }
 
-    const { fog } = paperTheme;
+    const { fog } = nightTheme;
     const cache = new OccluderCache();
     const sight = newSight(4096);
     const ms = { gather: 0, sight: 0, paint: 0, repaint: 0, look: 0 };
@@ -58,7 +46,7 @@ describe('sight benchmark', () => {
       // The first rounds warm up the JIT; the last one is measured.
       const measure = round === rounds - 1;
       const grid = new SeenGrid();
-      const memory = new SeenMemory(paperTheme);
+      const memory = new SeenMemory(nightTheme);
       for (const p of spots) {
         const t0 = performance.now();
         // A new houses version forces a fresh gather at every spot.
