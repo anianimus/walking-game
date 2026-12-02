@@ -23,6 +23,7 @@ import { openStorage, persistStorage } from '../platform/storage';
 import { WakeLockKeeper } from '../platform/wakeLock';
 import { nightTheme } from '../theme';
 import { Hud } from '../ui/hud';
+import { applySettings, loadSettings, SettingsSheet } from '../ui/settings';
 import { Splash } from '../ui/splash';
 import { Toasts } from '../ui/toast';
 
@@ -122,6 +123,9 @@ export async function startApp(): Promise<void> {
         nextBlock(graph.blocks.index, lon, lat, heading, (b) => litBlocks.has(b.id), r))
     : (await import('../platform/nativeLocation')).createNativeLocation();
   const theme = nightTheme;
+  // Who walks and how far the flashlight reaches, picked on the start screen (ADR 0022).
+  const settings = loadSettings();
+  applySettings(theme, settings);
 
   const splash = new Splash(sim);
   const hud = new Hud(() => void endWalk());
@@ -160,6 +164,11 @@ export async function startApp(): Promise<void> {
     onWaiting: (w) => onWaiting(w),
   });
   const view = new MapView(document.getElementById('map')!, theme, tiles, start && { ...start, zoom: 15.5 });
+  view.puck.walker = settings.walker;
+  new SettingsSheet(settings, theme.puck, (s) => {
+    applySettings(theme, s);
+    view.puck.walker = s.walker;
+  });
   // Once the streets around are drawn, show them behind the start screen. Before the first walk
   // (the demo's too), Mr Sparkles waits there in the fog instead (ADR 0012).
   if (known) view.map.once('idle', () => splash.overMap(true));

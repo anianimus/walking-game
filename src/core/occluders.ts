@@ -204,15 +204,17 @@ export function gatherOccluders(
 export class OccluderCache {
   private occ: Occluders = noOccluders();
   private housesVersion = Number.NaN;
-  private readonly radiusM: number;
+  private reachM = Number.NaN;
+  private readonly radiusM: number | undefined;
   private readonly slackM: number;
 
   /**
-   * `radiusM`: how far sight reaches (the cone plus a little); `slackM`: how far you may walk
-   * before the walls are gathered again. The gather radius is their sum.
+   * `radiusM`: how far sight reaches, by default the cone in the theme plus a little, read on each
+   * call as the walker may change it (ADR 0022); `slackM`: how far you may walk before the walls are
+   * gathered again. The gather radius is their sum.
    */
   constructor(opts: { radiusM?: number; slackM?: number } = {}) {
-    this.radiusM = opts.radiusM ?? nightTheme.fog.coneM + 5;
+    this.radiusM = opts.radiusM;
     this.slackM = opts.slackM ?? 25;
   }
 
@@ -220,11 +222,12 @@ export class OccluderCache {
   around(lon: number, lat: number, houses: GridIndex<Building>, housesVersion: number): Occluders {
     const x = wmX(lon), y = wmY(lat), m2u = wmPerMetre(lat);
     const o = this.occ;
-    if (o.version > 0 && housesVersion === this.housesVersion) {
+    const reachM = (this.radiusM ?? nightTheme.fog.coneM + 5) + this.slackM;
+    if (o.version > 0 && housesVersion === this.housesVersion && reachM === this.reachM) {
       const dx = x - o.cx, dy = y - o.cy, s = this.slackM * m2u;
       if (dx * dx + dy * dy <= s * s) return o;
     }
-    const reachM = this.radiusM + this.slackM;
+    this.reachM = reachM;
     const near = houses.query(expandBBox([lon, lat, lon, lat], reachM + 2));
     this.occ = gatherOccluders(near, x, y, reachM * m2u, o.version + 1);
     this.housesVersion = housesVersion;
