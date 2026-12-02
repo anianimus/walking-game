@@ -7,10 +7,10 @@ const item = (id: string, bbox: BBox) => ({ id, bbox });
 describe('GridIndex', () => {
   it('returns items intersecting the query exactly once', () => {
     const idx = new GridIndex<{ id: string; bbox: BBox }>(0.001);
-    idx.insert(item('a', [4.880, 52.370, 4.8805, 52.3702]));
-    idx.insert(item('long', [4.870, 52.370, 4.890, 52.3701])); // spans many cells
+    idx.insert(item('a', [-74.004, 40.733, -74.0035, 40.7332]));
+    idx.insert(item('long', [-74.014, 40.733, -73.994, 40.7331])); // spans many cells
     idx.insert(item('far', [5.0, 53.0, 5.001, 53.001]));
-    const hits = idx.query([4.8799, 52.3699, 4.8811, 52.3705]).map((i) => i.id).sort();
+    const hits = idx.query([-74.0041, 40.7329, -74.0029, 40.7335]).map((i) => i.id).sort();
     expect(hits).toEqual(['a', 'long']);
   });
 
@@ -28,7 +28,7 @@ describe('GridIndex', () => {
     let n = 0;
     for (let i = 0; i < 250; i++) {
       for (let j = 0; j < 200; j++) {
-        const lon = 4.8 + i * 0.0004, lat = 52.3 + j * 0.0003;
+        const lon = -74.08 + i * 0.0004, lat = 40.66 + j * 0.0003;
         idx.insert(item(`p${n++}`, [lon, lat, lon + 0.0003, lat + 0.0001]));
       }
     }
@@ -36,7 +36,7 @@ describe('GridIndex', () => {
     const t0 = performance.now();
     let found = 0;
     for (let k = 0; k < 1000; k++) {
-      const lon = 4.8 + (k % 250) * 0.0004, lat = 52.3 + (k % 200) * 0.0003;
+      const lon = -74.08 + (k % 250) * 0.0004, lat = 40.66 + (k % 200) * 0.0003;
       found += idx.query([lon - 0.0003, lat - 0.0003, lon + 0.0003, lat + 0.0003]).length;
     }
     const ms = performance.now() - t0;

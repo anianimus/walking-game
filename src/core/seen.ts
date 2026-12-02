@@ -8,7 +8,7 @@ import { chordDistance, type Sight } from './sight';
  */
 export const SEEN_Z = 17;
 export const SEEN_TILE = 256;
-/** Size of a texel, WM units (≈ 0.73 ground m at Amsterdam). */
+/** Size of a texel, WM units (≈ 0.91 ground m in New York). */
 export const SEEN_TEXEL = EARTH_CIRCUMFERENCE_M / 2 ** (SEEN_Z + 8);
 
 export interface SeenTile {

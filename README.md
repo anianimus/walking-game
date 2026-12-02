@@ -16,13 +16,13 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/iPhone-records_with_the_screen_locked-1c1c1e?logo=apple" alt="The iPhone app records with the screen locked">
-  <img src="https://img.shields.io/badge/web-demo_walk_through_Amsterdam-1c1c1e" alt="The web version is a demo walk through Amsterdam">
+  <img src="https://img.shields.io/badge/web-demo_walk_through_New_York-1c1c1e" alt="The web version is a demo walk through New York">
   <img src="https://img.shields.io/badge/data-on_your_phone-1c1c1e" alt="Your data stays on your phone">
 </p>
 
 <p align="center">
-  <img src="docs/images/start.jpg" width="250" alt="The start screen: lit canals of Amsterdam above the title Mr Sparkles, a ghost light who walks you home, the streets lit so far and the Start the demo walk button.">
-  <img src="docs/images/walk.jpg" width="250" alt="Mid-walk: Mr Sparkles floats at a canal corner in the dark city, the streets he walked glow, and the houses beside them have their windows lit.">
+  <img src="docs/images/start.jpg" width="250" alt="The start screen: lit streets of the West Village above the title Mr Sparkles, a ghost light who walks you home, the streets lit so far and the Start the demo walk button.">
+  <img src="docs/images/walk.jpg" width="250" alt="Mid-walk: Mr Sparkles floats up West 4th Street in the dark city, the streets he walked glow, and the houses beside them have their windows lit.">
   <img src="docs/images/stats.jpg" width="250" alt="A tap on the map shows the walk so far in three numbers, time, distance and steps, with a button to end the walk.">
 </p>
 
@@ -88,7 +88,7 @@ The summary shows the same three numbers and the streets you lit.
 **On iPhone**, Mr Sparkles walks for real, with the screen locked too.
 [Run it from Xcode](docs/guide.md#run-it-from-xcode) with a free Apple Account.
 
-**In any browser**, **https://annvaskovska.github.io/walking-game/?sim=fast** is a demo: Mr Sparkles walks a route through Amsterdam for you at 10× speed, and never asks for your location.
+**In any browser**, **https://annvaskovska.github.io/walking-game/?sim=fast** is a demo: Mr Sparkles walks the West Village in New York for you at 10× speed, on and on, and never asks for your location.
 
 # Use
 

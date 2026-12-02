@@ -7,8 +7,8 @@ import { gatherOccluders, wmPerMetre } from './occluders';
 import { SeenMemory, type Look } from './seenMemory';
 import type { Building, Place } from './types';
 
-// A local frame in ground metres (x east, y north) around a spot in Amsterdam, mapped exactly to WM.
-const lon0 = 4.88, lat0 = 52.37, m2u = wmPerMetre(lat0), X0 = wmX(lon0), Y0 = wmY(lat0);
+// A local frame in ground metres (x east, y north) around a spot in New York, mapped exactly to WM.
+const lon0 = -74.0028, lat0 = 40.7336, m2u = wmPerMetre(lat0), X0 = wmX(lon0), Y0 = wmY(lat0);
 const lonOf = (x: number) => ((X0 + x * m2u) / C) * 360 - 180;
 const latOf = (y: number) => (2 * Math.atan(Math.exp(Math.PI * (1 - (2 * (Y0 - y * m2u)) / C))) - Math.PI / 2) * (180 / Math.PI);
 const ring = (pts: [number, number][]) => [...pts, pts[0]].flatMap(([x, y]) => [lonOf(x), latOf(y)]);

@@ -9,10 +9,10 @@ describe('distanceM', () => {
     expect(distanceM(0, 0, 0, 1)).toBeCloseTo(111_195, -1);
   });
   it('shrinks longitude with latitude', () => {
-    expect(distanceM(4.88, 52.37, 4.89, 52.37)).toBeCloseTo(678.9, 0);
+    expect(distanceM(-74.0028, 40.7336, -73.9928, 40.7336)).toBeCloseTo(842.6, 0);
   });
   it('is zero for the same point', () => {
-    expect(distanceM(4.88, 52.37, 4.88, 52.37)).toBe(0);
+    expect(distanceM(-74.0028, 40.7336, -74.0028, 40.7336)).toBe(0);
   });
 });
 
@@ -42,9 +42,9 @@ describe('segment to segment', () => {
 });
 
 describe('segmentToPolylineM', () => {
-  const lat = 52.37;
+  const lat = 40.7336;
   const m = metresPerDegree(lat);
-  const east = (x: number) => 4.88 + x / m.lon;
+  const east = (x: number) => -74.0028 + x / m.lon;
   const north = (y: number) => lat + y / m.lat;
 
   it('finds a parallel street 15 m away', () => {
@@ -62,9 +62,9 @@ describe('segmentToPolylineM', () => {
 });
 
 describe('projectOnPolylineM', () => {
-  const lat = 52.37;
+  const lat = 40.7336;
   const m = metresPerDegree(lat);
-  const east = (x: number) => 4.88 + x / m.lon;
+  const east = (x: number) => -74.0028 + x / m.lon;
   const north = (y: number) => lat + y / m.lat;
 
   it('returns the lateral distance and how far along the nearest point is', () => {
@@ -92,9 +92,9 @@ describe('projectOnPolylineM', () => {
 });
 
 describe('polylineDistanceM', () => {
-  const lat = 52.37;
+  const lat = 40.7336;
   const m = metresPerDegree(lat);
-  const east = (x: number) => 4.88 + x / m.lon;
+  const east = (x: number) => -74.0028 + x / m.lon;
   const north = (y: number) => lat + y / m.lat;
 
   it('is the gap between parallel lines', () => {
@@ -112,20 +112,20 @@ describe('polylineDistanceM', () => {
 
 describe('expandBBox', () => {
   it('grows by roughly the given metres', () => {
-    const b = expandBBox([4.88, 52.37, 4.88, 52.37], 100);
-    expect(distanceM(b[0], 52.37, b[2], 52.37)).toBeCloseTo(200, 0);
-    expect(distanceM(4.88, b[1], 4.88, b[3])).toBeCloseTo(200, 0);
+    const b = expandBBox([-74.0028, 40.7336, -74.0028, 40.7336], 100);
+    expect(distanceM(b[0], 40.7336, b[2], 40.7336)).toBeCloseTo(200, 0);
+    expect(distanceM(-74.0028, b[1], -74.0028, b[3])).toBeCloseTo(200, 0);
   });
 });
 
 describe('tiles', () => {
   it('round-trips a point through its z15 tile', () => {
-    const { x, y } = lonLatToTile(4.8839, 52.3742, 15);
+    const { x, y } = lonLatToTile(-74.0028, 40.7336, 15);
     const [w, s, e, n] = tileToBBox(x, y, 15);
-    expect(4.8839).toBeGreaterThanOrEqual(w);
-    expect(4.8839).toBeLessThan(e);
-    expect(52.3742).toBeGreaterThanOrEqual(s);
-    expect(52.3742).toBeLessThan(n);
+    expect(-74.0028).toBeGreaterThanOrEqual(w);
+    expect(-74.0028).toBeLessThan(e);
+    expect(40.7336).toBeGreaterThanOrEqual(s);
+    expect(40.7336).toBeLessThan(n);
   });
   it('formats and parses cell keys', () => {
     expect(parseCellKey(cellKey(15, 16828, 10770))).toEqual({ z: 15, x: 16828, y: 10770 });

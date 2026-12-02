@@ -1,5 +1,7 @@
+import type { Block } from '../core/blocks';
 import type { Fix } from '../core/types';
-import { bearingDeg, distanceM, metresPerDegree } from '../geo/geo';
+import { bearingDeg, distanceM, expandBBox, metresPerDegree } from '../geo/geo';
+import type { GridIndex } from '../geo/spatialIndex';
 import type { LocationProvider } from './location';
 import { SIM_ROUTE } from './simRoute';
 
@@ -7,18 +9,28 @@ import { SIM_ROUTE } from './simRoute';
  * Hidden test mode (`?sim`, `?sim=fast` for 10×, or `?sim=<factor>`): walks a scripted route at
  * walking speed on a clock that runs `factor` times faster than real time, so fix timestamps
  * still look like walking to the filter. Adds GPS-like noise, an occasional inaccurate fix and
- * one glitch jump to exercise the filters. Position survives reloads (sessionStorage).
+ * one glitch jump to exercise the filters. After the route it wanders block by block, so the
+ * walk never stops (ADR 0021). Position survives reloads (sessionStorage).
  */
 
-/** Keeps the app's first name, as the database does (ADR 0011). */
-const KEY = 'wanderlight-sim';
+/** Keeps the app's first name, as the database does (ADR 0011); `-ny` since the demo moved (ADR 0021). */
+const KEY = 'wanderlight-ny';
 const WALK_MPS = 1.4;
+/** A block with a point this close to where a leg ends joins it: street lines meet a little apart at some crossings. */
+const JOIN_M = 4;
+/** A turn sharper than this goes back the way the walk came. */
+const BACK_DEG = 150;
 
 interface SimState {
   dist: number;
   step: number;
   vNow: number;
+  /** The block the walk wanders along, once the route is done; `dist` is along it. */
+  leg?: number[];
 }
+
+/** Where to go when a leg ends at lon/lat, heading that way; `r` in [0, 1) picks among equals. */
+export type NextLeg = (lon: number, lat: number, heading: number, r: number) => number[] | null;
 
 function rand(n: number): number {
   const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
@@ -31,39 +43,81 @@ export function simFactor(param: string | null): number {
   return Number.isFinite(n) && n > 0 ? Math.min(n, 50) : 1;
 }
 
-export function createSimLocation(factor: number, route: readonly number[] = SIM_ROUTE): LocationProvider {
-  const key = KEY;
-  const cum: number[] = [0];
-  for (let i = 2; i < route.length; i += 2) {
-    cum.push(cum[cum.length - 1] + distanceM(route[i - 2], route[i - 1], route[i], route[i + 1]));
+/**
+ * The wander's next leg: from here along a block of the loaded graph to its end, unlit before
+ * lit, and back the way it came only where the street ends. Null when no block is loaded here yet.
+ * ponytail: it turns only at block ends, so a street that meets the middle of a block is passed
+ * by; split blocks at every crossing vertex if the wander should take those too.
+ */
+export function nextBlock(
+  blocks: GridIndex<Block>,
+  lon: number,
+  lat: number,
+  heading: number,
+  isLit: (b: Block) => boolean,
+  r: number,
+): number[] | null {
+  const ways: { leg: number[]; lit: boolean; back: boolean }[] = [];
+  for (const b of blocks.query(expandBBox([lon, lat, lon, lat], JOIN_M))) {
+    if (b.kind === 'side') continue;
+    const c = b.coords;
+    let i = -1, best = JOIN_M;
+    for (let k = 0; k < c.length; k += 2) {
+      const d = distanceM(lon, lat, c[k], c[k + 1]);
+      if (d <= best) [best, i] = [d, k];
+    }
+    if (i < 0) continue;
+    for (const dir of [2, -2]) {
+      const j = i + dir;
+      if (j < 0 || j >= c.length) continue;
+      const leg = best > 0.5 ? [lon, lat] : [];
+      for (let k = i; k >= 0 && k < c.length; k += dir) leg.push(c[k], c[k + 1]);
+      const turn = Math.abs(((bearingDeg(c[i], c[i + 1], c[j], c[j + 1]) - heading + 540) % 360) - 180);
+      ways.push({ leg, lit: isLit(b), back: turn > BACK_DEG });
+    }
   }
-  const total = cum[cum.length - 1];
+  const pick = (list: typeof ways) => (list.length ? list[Math.floor(r * list.length)].leg : null);
+  const ahead = ways.filter((w) => !w.back);
+  return pick(ahead.filter((w) => !w.lit)) ?? pick(ahead) ?? pick(ways);
+}
 
+function line(pts: readonly number[]) {
+  const cum: number[] = [0];
+  for (let i = 2; i < pts.length; i += 2) {
+    cum.push(cum[cum.length - 1] + distanceM(pts[i - 2], pts[i - 1], pts[i], pts[i + 1]));
+  }
+  return { pts, cum, total: cum[cum.length - 1] };
+}
+
+/** Walks `route`, then, with `next`, leg after leg from where it ends; without `next` it stops at the end. */
+export function createSimLocation(factor: number, route: readonly number[] = SIM_ROUTE, next?: NextLeg): LocationProvider {
   let saved: SimState | null = null;
   try {
-    saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+    saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
   } catch {
     saved = null;
   }
   const state: SimState = saved ?? { dist: 0, step: 0, vNow: Date.now() };
+  let path = line(state.leg ?? route);
   let vBase = state.vNow;
   let wBase = Date.now();
   const now = () => vBase + (Date.now() - wBase) * factor;
   const save = () => {
     state.vNow = now();
     try {
-      sessionStorage.setItem(key, JSON.stringify(state));
+      sessionStorage.setItem(KEY, JSON.stringify(state));
     } catch {
       /* ignore */
     }
   };
 
   const at = (d: number) => {
+    const { pts, cum } = path;
     let i = 1;
     while (i < cum.length - 1 && cum[i] < d) i++;
     const seg = cum[i] - cum[i - 1];
     const t = seg > 0 ? Math.min(1, Math.max(0, (d - cum[i - 1]) / seg)) : 0;
-    const aLon = route[2 * i - 2], aLat = route[2 * i - 1], bLon = route[2 * i], bLat = route[2 * i + 1];
+    const aLon = pts[2 * i - 2], aLat = pts[2 * i - 1], bLon = pts[2 * i], bLat = pts[2 * i + 1];
     return {
       lon: aLon + (bLon - aLon) * t,
       lat: aLat + (bLat - aLat) * t,
@@ -95,8 +149,18 @@ export function createSimLocation(factor: number, route: readonly number[] = SIM
     now,
     watch(onFix) {
       const tick = () => {
-        const moving = state.dist < total;
-        if (moving) state.dist = Math.min(total, state.dist + WALK_MPS * (0.9 + rand(state.step + 0.5) * 0.2));
+        if (state.dist >= path.total && next) {
+          // At the end of the route or a block: on along the next block, or wait for its tile.
+          const p = at(state.dist);
+          const leg = next(p.lon, p.lat, p.heading, rand(state.step + 0.9));
+          if (leg) {
+            state.leg = leg;
+            state.dist = 0;
+            path = line(leg);
+          }
+        }
+        const moving = state.dist < path.total;
+        if (moving) state.dist = Math.min(path.total, state.dist + WALK_MPS * (0.9 + rand(state.step + 0.5) * 0.2));
         state.step++;
         onFix(fixAt(state.step, moving));
         save();
@@ -114,6 +178,8 @@ export function createSimLocation(factor: number, route: readonly number[] = SIM
     reset() {
       state.dist = 0;
       state.step = 0;
+      state.leg = undefined;
+      path = line(route);
       vBase = now();
       wBase = Date.now();
       save();

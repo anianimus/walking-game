@@ -6,7 +6,7 @@ import { buildBlocks } from './blocks';
 import { Progress, toStoredHouse } from './progress';
 import type { Building, LitHouse, Piece, WayInput } from './types';
 
-const lat0 = 52.37, lon0 = 4.88;
+const lat0 = 40.7336, lon0 = -74.0028;
 const m = metresPerDegree(lat0);
 const lon = (x: number) => lon0 + x / m.lon;
 const lat = (y: number) => lat0 + y / m.lat;

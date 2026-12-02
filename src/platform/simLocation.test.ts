@@ -1,0 +1,76 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Block } from '../core/blocks';
+import type { Fix } from '../core/types';
+import { bboxOfCoords, metresPerDegree } from '../geo/geo';
+import { GridIndex } from '../geo/spatialIndex';
+import { createSimLocation, nextBlock } from './simLocation';
+
+// A made-up crossing near Sheridan Square, New York, in ground metres (x east, y north).
+const LON0 = -74.0028, LAT0 = 40.7336, M = metresPerDegree(LAT0);
+const pt = (x: number, y: number) => [LON0 + x / M.lon, LAT0 + y / M.lat];
+const toX = (lon: number) => (lon - LON0) * M.lon;
+const toY = (lat: number) => (lat - LAT0) * M.lat;
+
+function block(id: string, ...xy: number[][]): Block {
+  const coords = xy.flatMap(([x, y]) => pt(x, y));
+  return { id, way: id, name: null, hw: 'minor', kind: 'road', pieces: [], coords, lenM: 50, bbox: bboxOfCoords(coords) };
+}
+
+/** Where a leg ends, rounded to metres. */
+function end(leg: number[] | null): string {
+  if (!leg) return 'none';
+  return `${Math.round(toX(leg[leg.length - 2]))},${Math.round(toY(leg[leg.length - 1]))}`;
+}
+
+describe('nextBlock', () => {
+  // The walker came from the west along "came" and stands at the crossing, heading east.
+  const index = new GridIndex<Block>();
+  for (const b of [
+    block('came', [-50, 0], [0, 0]),
+    block('north', [0, 0], [0, 50]),
+    block('east', [1, 0], [50, 0]), // starts a metre off the crossing, as tile lines sometimes do
+    block('south', [0, -50], [0, 0]), // drawn towards the crossing: the walk takes it backwards
+  ]) index.insert(b);
+  const rs = [0, 0.3, 0.6, 0.99];
+
+  it('takes an unlit block ahead, never back', () => {
+    const lit = new Set(['came', 'north']);
+    const ends = new Set(rs.map((r) => end(nextBlock(index, LON0, LAT0, 90, (b) => lit.has(b.id), r))));
+    expect(ends).toEqual(new Set(['50,0', '0,-50']));
+  });
+
+  it('takes any block ahead when all are lit', () => {
+    const ends = new Set(rs.map((r) => end(nextBlock(index, LON0, LAT0, 90, () => true, r))));
+    expect(ends.has('-50,0')).toBe(false);
+    expect(ends.size).toBeGreaterThan(1);
+  });
+
+  it('turns back only where the street ends', () => {
+    const deadEnd = new GridIndex<Block>();
+    deadEnd.insert(block('came', [-50, 0], [0, 0]));
+    expect(end(nextBlock(deadEnd, LON0, LAT0, 90, () => true, 0.5))).toBe('-50,0');
+  });
+
+  it('waits where no block is loaded', () => {
+    expect(nextBlock(new GridIndex<Block>(), LON0, LAT0, 90, () => false, 0.5)).toBeNull();
+  });
+});
+
+describe('createSimLocation', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps walking past the end of its route', async () => {
+    vi.useFakeTimers();
+    // A 5 m route, then legs of 20 m east from wherever the last one ended.
+    const route = [...pt(0, 0), ...pt(5, 0)];
+    const sim = createSimLocation(10, route, (lon, lat) => [lon, lat, lon + 20 / M.lon, lat]);
+    const fixes: Fix[] = [];
+    const stop = sim.watch((f) => fixes.push(f), () => {});
+    await Promise.resolve();
+    vi.advanceTimersByTime(4000); // 40 steps of ~1.4 m
+    stop();
+    const last = fixes[fixes.length - 1];
+    expect(last.speed).toBeGreaterThan(0);
+    expect(toX(last.lon)).toBeGreaterThan(45);
+  });
+});

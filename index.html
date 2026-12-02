@@ -27,7 +27,7 @@
         // window.Capacitor on the page before any script runs.
         var cap = window.Capacitor, sim = !(cap && cap.isNativePlatform && cap.isNativePlatform());
         // The demo walk keeps its own records, apart from real ones.
-        var sfx = sim ? '-sim' : '';
+        var sfx = sim ? '-ny' : '';
         window.__wl = { sim: sim, sfx: sfx, tapped: 0, app: null };
         // The map's worker comes down alongside the app instead of after it (see vite.config.ts).
         var wk = '%WL_WORKER%';
@@ -499,7 +499,7 @@
         var B = window.__wl, go = document.getElementById('wl-go');
         if (B.sim) {
           go.textContent = 'Start the demo walk';
-          document.querySelector('.wl-fine__privacy').textContent = 'A walk through Amsterdam, no location needed.';
+          document.querySelector('.wl-fine__privacy').textContent = 'A walk through New York, no location needed.';
         }
         try {
           var s = JSON.parse(localStorage.getItem('wl-stats' + B.sfx) || 'null');

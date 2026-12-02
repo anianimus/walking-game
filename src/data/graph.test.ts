@@ -15,17 +15,17 @@ const ids = (ps: Place[]) => ps.map((p) => p.id).sort();
 describe('StreetGraph places', () => {
   it('adds the landmarks with their tile and drops them with it', () => {
     const g = new StreetGraph();
-    g.addTile('14/1/1', [], [house('h1', 4.88, 52.37)], [place('a', 4.88, 52.37), place('b', 4.881, 52.371)]);
-    g.addTile('14/2/1', [], [], [place('c', 4.9, 52.37)]);
+    g.addTile('14/1/1', [], [house('h1', -74.004, 40.733)], [place('a', -74.004, 40.733), place('b', -74.003, 40.734)]);
+    g.addTile('14/2/1', [], [], [place('c', -73.984, 40.733)]);
     expect(g.places.size).toBe(3);
-    expect(ids(g.places.query(around(4.88, 52.37)))).toEqual(['a']);
-    expect(ids(g.places.query([4.879, 52.369, 4.902, 52.372]))).toEqual(['a', 'b', 'c']);
+    expect(ids(g.places.query(around(-74.004, 40.733)))).toEqual(['a']);
+    expect(ids(g.places.query([-74.005, 40.732, -73.982, 40.735]))).toEqual(['a', 'b', 'c']);
 
     const v = g.version;
     g.removeTile('14/1/1');
     expect(g.version).toBeGreaterThan(v);
     expect(g.places.size).toBe(1);
-    expect(g.places.query(around(4.88, 52.37))).toEqual([]);
+    expect(g.places.query(around(-74.004, 40.733))).toEqual([]);
     expect(g.houses.size).toBe(0);
     expect(ids([...g.places.values()])).toEqual(['c']);
     g.removeTile('14/2/1');
@@ -35,20 +35,20 @@ describe('StreetGraph places', () => {
   it('bumps the version when a tile brings landmarks, and takes tiles without them', () => {
     const g = new StreetGraph();
     const v = g.version;
-    g.addTile('14/1/1', [], [], [place('a', 4.88, 52.37)]);
+    g.addTile('14/1/1', [], [], [place('a', -74.004, 40.733)]);
     expect(g.version).toBe(v + 1);
     g.addTile('14/2/1', [], []);
     expect(g.version).toBe(v + 2);
     expect(g.places.size).toBe(1);
     // A tile already loaded adds nothing.
-    g.addTile('14/1/1', [], [], [place('z', 4.88, 52.37)]);
+    g.addTile('14/1/1', [], [], [place('z', -74.004, 40.733)]);
     expect(g.version).toBe(v + 2);
     expect(g.places.has('z')).toBe(false);
   });
 
   it('keeps a place another tile still holds', () => {
     const g = new StreetGraph();
-    const p = place('twice', 4.88, 52.37);
+    const p = place('twice', -74.004, 40.733);
     g.addTile('14/1/1', [], [], [p]);
     g.addTile('14/2/1', [], [], [{ ...p }]);
     g.removeTile('14/2/1');

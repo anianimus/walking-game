@@ -3,7 +3,7 @@ import { metresPerDegree } from '../geo/geo';
 import { Motion, type MotionFrame } from './motion';
 import type { Fix } from './types';
 
-const LON0 = 4.88, LAT0 = 52.37;
+const LON0 = -74.0028, LAT0 = 40.7336;
 const M = metresPerDegree(LAT0);
 const toLL = (x: number, y: number) => ({ lon: LON0 + x / M.lon, lat: LAT0 + y / M.lat });
 const toXY = (f: { lon: number; lat: number }) => ({ x: (f.lon - LON0) * M.lon, y: (f.lat - LAT0) * M.lat });
@@ -164,7 +164,7 @@ describe('Motion', () => {
   });
 
   describe('standing still', () => {
-    /** A map pixel at zoom 17 in Amsterdam (m). */
+    /** A map pixel at zoom 17 in New York (m). */
     const PX = 0.36;
 
     /**

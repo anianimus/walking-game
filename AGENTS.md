@@ -30,8 +30,8 @@ When you are not sure, leave it out and ask.
 This repository leaked once: an agent traced a real walk from a screenshot the user shared, added it as a second demo walk with a benchmark on local data of that area, and moved tests and comments to that city.
 So the code, and every agent that works on it, meets demo data only:
 
-- **Every place is Amsterdam.**
-  Coordinates, street names, shops and walks in code, tests, comments, docs and examples come from the demo walk in `src/platform/simRoute.ts`, or are made up inside Amsterdam.
+- **Every place is New York.**
+  Coordinates, street names, shops and walks in code, tests, comments, docs and examples come from the demo walk in `src/platform/simRoute.ts`, a loop through the West Village, or are made up inside New York (ADR 0021).
 - **Data comes from tracked files.**
   Code, tests, benchmarks and scripts read only files that git tracks, and a fixture is written by hand or computed.
   When a task seems to need a real trace, a stored walk or a file from outside the checkout, ask the user for a demo stand-in.
@@ -53,7 +53,7 @@ Features and fixes inside an existing decision need no ADR.
 ## Product
 
 Mr Sparkles is a walking motivator: the city starts in fog, and every street you walk lights up for good in one of four moon tints, with its houses and its name (ADR 0019).
-It is one web app: in its native iPhone shell it records real walks, and in any browser it is a demo that walks a scripted route through Amsterdam (ADR 0013).
+It is one web app: in its native iPhone shell it records real walks, and in any browser it is a demo that walks a scripted loop through the West Village in New York and then wanders on, unlit streets first, for as long as it is open (ADR 0013, ADR 0021).
 
 Every change keeps these invariants:
 
@@ -91,7 +91,7 @@ Every change keeps these invariants:
 
 ## Commands
 
-- `npm run dev` serves the app at `localhost:5173`, where it is the demo: Start walks a scripted route without GPS, with records apart from real walks.
+- `npm run dev` serves the app at `localhost:5173`, where it is the demo: Start walks a scripted route without GPS and then never stops, with records apart from real walks.
   `?sim=fast` walks it at 10× speed.
 - `npm test` runs the unit tests, `npm run typecheck` type-checks, `npm run build` does both and builds into `dist/`.
 - `npm run ios` builds, copies the web app into `ios/` and opens Xcode; `npm run ios:sync` only builds and copies.
