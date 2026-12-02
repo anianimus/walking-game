@@ -10,10 +10,10 @@ import { SIM_ROUTE } from './simRoute';
  * walking speed on a clock that runs `factor` times faster than real time, so fix timestamps
  * still look like walking to the filter. Adds GPS-like noise, an occasional inaccurate fix and
  * one glitch jump to exercise the filters. After the route it wanders block by block, so the
- * walk never stops (ADR 0020). Position survives reloads (sessionStorage).
+ * walk never stops (ADR 0021). Position survives reloads (sessionStorage).
  */
 
-/** Keeps the app's first name, as the database does (ADR 0011); `-ny` since the demo moved (ADR 0020). */
+/** Keeps the app's first name, as the database does (ADR 0011); `-ny` since the demo moved (ADR 0021). */
 const KEY = 'wanderlight-ny';
 const WALK_MPS = 1.4;
 /** A block with a point this close to where a leg ends joins it: street lines meet a little apart at some crossings. */

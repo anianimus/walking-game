@@ -62,7 +62,7 @@ A street you walk only part of still shows where you went.
 ## Your light stops at walls
 
 Your light stops at walls and spills between houses.
-Whatever it touches, such as a square at the end of the street or a shop on the corner, stays **moonlit**: blue roofs, a faint name, the landmark's label.
+Whatever it touches, such as a square at the end of the street or a shop on the corner, stays **moonlit**: blue roofs and a faint name.
 Turn the phone to look around: the beam follows the compass.
 
 ## Only real walking counts

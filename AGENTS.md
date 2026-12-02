@@ -31,7 +31,7 @@ This repository leaked once: an agent traced a real walk from a screenshot the u
 So the code, and every agent that works on it, meets demo data only:
 
 - **Every place is New York.**
-  Coordinates, street names, shops and walks in code, tests, comments, docs and examples come from the demo walk in `src/platform/simRoute.ts`, a loop through the West Village, or are made up inside New York (ADR 0020).
+  Coordinates, street names, shops and walks in code, tests, comments, docs and examples come from the demo walk in `src/platform/simRoute.ts`, a loop through the West Village, or are made up inside New York (ADR 0021).
 - **Data comes from tracked files.**
   Code, tests, benchmarks and scripts read only files that git tracks, and a fixture is written by hand or computed.
   When a task seems to need a real trace, a stored walk or a file from outside the checkout, ask the user for a demo stand-in.
@@ -53,7 +53,7 @@ Features and fixes inside an existing decision need no ADR.
 ## Product
 
 Mr Sparkles is a walking motivator: the city starts in fog, and every street you walk lights up for good in one of four moon tints, with its houses and its name (ADR 0019).
-It is one web app: in its native iPhone shell it records real walks, and in any browser it is a demo that walks a scripted loop through the West Village in New York and then wanders on, unlit streets first, for as long as it is open (ADR 0013, ADR 0020).
+It is one web app: in its native iPhone shell it records real walks, and in any browser it is a demo that walks a scripted loop through the West Village in New York and then wanders on, unlit streets first, for as long as it is open (ADR 0013, ADR 0021).
 
 Every change keeps these invariants:
 

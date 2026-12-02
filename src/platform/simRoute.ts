@@ -1,5 +1,5 @@
 /**
- * The demo walk (ADR 0020): a ~3.0 km loop through the West Village, New York, from Sheridan
+ * The demo walk (ADR 0021): a ~3.0 km loop through the West Village, New York, from Sheridan
  * Square, following the street lines of the app's own OpenFreeMap tiles (Christopher Street →
  * Greenwich Street → Perry Street → West 4th Street → Bank Street → Hudson Street → Jane Street →
  * Bleecker Street → Grove Street → Bedford Street → Commerce Street → Barrow Street → Seventh

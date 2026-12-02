@@ -45,7 +45,7 @@ interface ActiveSession {
 /** Left on `window.__wl` by the boot script in index.html. */
 interface Boot {
   sim: boolean;
-  /** Suffix of the localStorage keys ('-ny' for the demo walk, ADR 0020). */
+  /** Suffix of the localStorage keys ('-ny' for the demo walk, ADR 0021). */
   sfx: string;
   /** When Start was tapped before the app had loaded (0: not). */
   tapped: number;
@@ -117,7 +117,7 @@ export async function startApp(): Promise<void> {
   const sim = boot.sim;
   const key = (k: string) => k + boot.sfx;
   const provider: LocationProvider = sim
-    ? // After its route, the demo walk wanders the loaded streets, unlit ones first (ADR 0020).
+    ? // After its route, the demo walk wanders the loaded streets, unlit ones first (ADR 0021).
       createSimLocation(simFactor(params.get('sim')), SIM_ROUTE, (lon, lat, heading, r) =>
         nextBlock(graph.blocks.index, lon, lat, heading, (b) => litBlocks.has(b.id), r))
     : (await import('../platform/nativeLocation')).createNativeLocation();
