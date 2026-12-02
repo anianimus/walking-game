@@ -460,7 +460,6 @@ export class FogLayer implements CustomLayerInterface {
       gl.uniform2f(p.lamp.u.u_pos, x, y);
       gl.uniform1f(p.lamp.u.u_extent, Math.max(fog.lanternM, fog.coneM) * f.o.m2u * 1.05);
       gl.uniform1f(p.lamp.u.u_m2u, f.o.m2u);
-      gl.uniform1f(p.lamp.u.u_lantern, fog.lanternM);
       gl.uniform1f(p.lamp.u.u_coneLen, fog.coneM);
       gl.uniform1f(p.lamp.u.u_coneCos, Math.cos((fog.coneHalfDeg * Math.PI) / 180));
       gl.uniform1f(p.lamp.u.u_coneInnerCos, Math.cos((fog.coneInnerDeg * Math.PI) / 180));

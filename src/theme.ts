@@ -49,7 +49,7 @@ export interface Theme {
     mist: string;
     /** Faint glow along the edge of the cleared corridors. */
     rim: string;
-    /** Your flashlight's pool of milky moonlight around you. */
+    /** A faint milky wash along lit streets. */
     lamp: string;
     /** Your beam of sight, lighting the mist ahead of you. */
     beam: string;
@@ -66,7 +66,7 @@ export interface Theme {
     pathM: number;
     /** Soft clear halo around a lit house, metres. */
     houseM: number;
-    /** Your lantern: a clear disc around you, and a cone of sight ahead while you move. */
+    /** Your lantern: the disc around you the seen memory paints (not drawn as light), and a cone of sight ahead. */
     lanternM: number;
     coneM: number;
     /** Outer half-angle of the cone (where it has faded out) and inner one (full strength). */

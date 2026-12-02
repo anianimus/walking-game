@@ -119,8 +119,8 @@ The app asks only for *While Using* permission: a walk you started counts as usi
   Standing still, the walker (and so the camera) holds still until GPS noise puts its target more than a pixel away.
   Drawing runs on every display frame while something moves fast, 30 fps at walking pace and 15 fps standing still, when the fog also reuses its light and seen masks while nothing in them changed.
 - **The fog** is drawn on the GPU as one MapLibre custom layer.
-  A half-resolution light mask holds the lit streets, the unlock waves, the pool of light around you and your beam.
-  It is composited as ink-blue night fog with slow mist, a thin rim, and your flashlight: a pool of milky lilac moonlight around you and a beam ahead, both with a crisp edge and a thin bright border so they stand out from the seen city.
+  A half-resolution light mask holds the lit streets, the unlock waves and your beam.
+  It is composited as ink-blue night fog with slow mist, a thin rim, and your flashlight: a milky beam ahead, with a crisp edge and a thin bright border so it stands out from the seen city.
   Over it, every lit street gets a thread in one of four moon tints (lilac, periwinkle, rose, mint), picked by the street's name, and its houses take the same tint as their windows come on one by one.
   Every street shows faintly through the fog, so you can see where you could go.
 - **Line of sight.**

@@ -5,13 +5,12 @@
  *    R = how lit each spot is: 1 on a lit street's centre line, falling to 0 at its corridor edge
  *        (house outlines peak at 0.8);
  *    G = the flash running along a street the moment it unlocks;
- *    B = the pool of light around you;
+ *    B = empty: no pool of light around you (ADR 0020);
  *    A = your beam: the cone of sight ahead of you while you walk.
  *    B and A then go dark behind every wall that faces you (shadows.ts): light stops at walls.
  *    A second mask of the same size holds what you have seen (seenLayer.ts), in R.
  * 2. Composite (on screen): fog with drifting mist everywhere the mask is dark, soft edges, a thin
- *    rim, the flash, and your flashlight: a pool of milky moonlight around you and a beam that
- *    lights up the mist it passes through. Where you have seen, the fog thins and the mist turns
+ *    rim, the flash, and your flashlight: a beam that lights up the mist it passes through. Where you have seen, the fog thins and the mist turns
  *    to moonlight.
  *
  * Lit houses are drawn between the two, in their street's moon tint with windows switching on one
@@ -103,7 +102,7 @@ void main() {
   o = vec4(0.8 * clamp((u_time - v_on) / 0.6, 0.0, 1.0), 0.0, 0.0, 0.0);
 }`;
 
-/** Lantern and cone of sight around you, into B. Drawn as one quad around your position. */
+/** Your cone of sight, into A. Drawn as one quad around your position. */
 export const LAMP_VS = `#version 300 es
 in vec2 a_corner;
 uniform mat4 u_matrix;
@@ -119,7 +118,6 @@ export const LAMP_FS = `#version 300 es
 precision highp float;
 in vec2 v_d;
 uniform float u_m2u;
-uniform float u_lantern;
 uniform float u_coneLen;
 uniform float u_coneCos;
 uniform float u_coneInnerCos;
@@ -129,8 +127,6 @@ uniform float u_on;
 out vec4 o;
 void main() {
   float d = length(v_d) / u_m2u;
-  // A pool with a crisp edge, so it reads apart from the moonlit city around it.
-  float disc = 1.0 - smoothstep(u_lantern * 0.72, u_lantern, d);
   float c = d > 0.01 ? dot(v_d / (d * u_m2u), u_dir) : 1.0;
   // The beam: crisp sides and full strength to 70% of its reach, then a short fade.
   float side = smoothstep(u_coneCos, u_coneInnerCos, c);
@@ -138,7 +134,7 @@ void main() {
   // It starts a few steps ahead of you, so it reads as light thrown forward, not a blob on you.
   float ahead = mix(0.25, 1.0, smoothstep(1.5, 16.0, d));
   float cone = side * reach * ahead * u_cone;
-  o = vec4(0.0, 0.0, disc * 0.95, cone) * u_on;
+  o = vec4(0.0, 0.0, 0.0, cone) * u_on;
 }`;
 
 /** Lit houses on screen: dusk fill in their moon tint, windows coming on one by one, fading to a glow when tiny. */
@@ -242,12 +238,11 @@ void main() {
   // The corridor's edge wanders a little with the mist, so it reads as fog thinning, not a cut-out.
   float r = m.r + (n - 0.5) * 0.14;
   float lit = smoothstep(0.05, 0.42, r);
-  float lamp = m.b;
   float beam = m.a;
   // What you have seen stays thinned, in moonlight; its edge drifts with the mist too.
   float sv = texture(u_seen, v_uv).r;
   float seen = clamp(sv + (n - 0.5) * 0.16 * sv, 0.0, 1.0);
-  float clear = max(max(lit, lamp * 0.9), max(beam * 0.95, seen * u_seenClear));
+  float clear = max(lit, max(beam * 0.95, seen * u_seenClear));
   float a = u_opacity * (1.0 - clear);
   // Night fog: near black, with slow faint drifts of mist, which catch the moon where you have seen.
   vec3 mist = mix(u_mist, u_moon * 0.32, seen * 0.6);
@@ -255,13 +250,12 @@ void main() {
   vec3 c = fog * a;
   c += u_moon * seen * u_seenTint * (0.75 + 0.5 * n) * (1.0 - lit);
 
-  // A thin glow where the fog thins, a faint wash along lit streets, and your flashlight: a pool
-  // of milky moonlight around you, and a beam with a milky middle that catches the mist ahead,
-  // both with a thin bright border where they end, so they stand out from the seen city.
+  // A thin glow where the fog thins, a faint wash along lit streets, and your flashlight: a beam
+  // with a milky middle that catches the mist ahead, and a thin bright border where it ends, so it
+  // stands out from the seen city.
   float rim = smoothstep(0.02, 0.16, r) * (1.0 - smoothstep(0.16, 0.38, r));
   c += u_rim * rim * 0.05;
   c += u_lamp * m.r * 0.03;
-  c += u_lamp * lamp * (0.18 + 0.26 * lamp);
   c += u_beam * beam * (0.15 + 0.08 * n + 0.2 * beam * beam);
   c += u_beam * smoothstep(0.2, 0.5, beam) * (1.0 - smoothstep(0.5, 0.8, beam)) * 0.12;
 
