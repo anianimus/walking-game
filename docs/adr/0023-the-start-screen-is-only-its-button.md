@@ -1,4 +1,4 @@
-# 0022 - The start screen is only its button
+# 0023 - The start screen is only its button
 
 Status: accepted
 

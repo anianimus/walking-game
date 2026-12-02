@@ -13,7 +13,7 @@ export interface WalkSummary {
 
 /**
  * The one screen besides the map: Start alone, with no words around it, over your map or, before
- * your first walk, over Mr Sparkles in the fog (ADR 0022). Its markup and that scene live in index.html
+ * your first walk, over Mr Sparkles in the fog (ADR 0023). Its markup and that scene live in index.html
  * so they paint before any script loads; this drives the screen once the app is up.
  * After a walk it shows, over the map, how far you went and what the walk lit.
  */

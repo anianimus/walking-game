@@ -29,6 +29,9 @@
         // The demo walk keeps its own records, apart from real ones.
         var sfx = sim ? '-ny' : '';
         window.__wl = { sim: sim, sfx: sfx, tapped: 0, app: null };
+        // Who walks, picked in the settings (ADR 0022): the start screen shows him (src/ui/settings.ts).
+        var set = json('wl-settings'), who = set && set.walker;
+        h.classList.add('wl-w-' + (who === 'moth' || who === 'snail' ? who : 'ghost'));
         // The map's worker comes down alongside the app instead of after it (see vite.config.ts).
         var wk = '%WL_WORKER%';
         if (wk) fetch(wk).then(function (r) { return r.arrayBuffer(); }).catch(function () {});
@@ -211,6 +214,10 @@
       /* Mr Sparkles, the ghost light (ADR 0018), as src/ui/ghost.ts draws him walking: he faces the
          way he wanders (--f, set by the scene's script). */
       .wl-spk__turn { transform: scaleX(var(--f, 1)); }
+      /* The walker picked in the settings (ADR 0022), named by a class the boot script sets. */
+      .wl-spk [data-w] { display: none; }
+      .wl-w-ghost .wl-spk [data-w='ghost'], .wl-w-moth .wl-spk [data-w='moth'], .wl-w-snail .wl-spk [data-w='snail'] { display: inline; }
+      .wl-spk .wl-spk__wing { transform-origin: 100% 80%; }
       /* His flashlight, as the map draws it (ADR 0020): only its beam, white and crisp, at full
          strength to 23° of its 27° and to 70% of its reach, with a thin bright border at its end.
          The sides come from the conic gradient, the reach from the mask; --r is the reach. */
@@ -240,9 +247,11 @@
       @media (prefers-reduced-motion: no-preference) {
         .wl-spk__bob { animation: wl-drift 9s ease-in-out infinite; }
         .wl-spk__eyes { animation: wl-blink 3.3s linear infinite; }
+        .wl-spk__wing { animation: wl-flap 0.9s ease-in-out infinite; }
         .wl-spk[data-invite] .wl-spk__pop { animation: wl-swell 1.2s ease-in-out infinite; }
       }
       @keyframes wl-drift { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(3px, -3px); } 45% { transform: translate(-2px, -4.5px); } 70% { transform: translate(-3.5px, 1px); } 85% { transform: translate(1.5px, 2px); } }
+      @keyframes wl-flap { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-9deg); } }
       @keyframes wl-blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.12); } }
       @keyframes wl-swell { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.22); } }
 
@@ -401,6 +410,73 @@
       @media (prefers-reduced-motion: reduce) {
         .wl-splash, .wl-splash::before, .wl-hud, .wl-toast, .wl-credit { transition: none; }
       }
+      /* ---- Settings (ADR 0022): a moon button on the start screen opens "Your walk". ---- */
+      .wl-set-open {
+        position: absolute;
+        top: calc(var(--top) + 14px);
+        right: 18px;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        border: 1px solid var(--hair);
+        background: rgba(24, 24, 54, 0.7);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+      }
+      .wl-set-open:focus-visible, .wl-set button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+      .wl-set {
+        position: fixed;
+        inset: 0;
+        z-index: 12;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding-top: calc(var(--top) + 72px);
+        background: rgba(8, 8, 22, 0.35);
+        transition: opacity 0.3s ease, visibility 0s linear 0s;
+      }
+      .wl-set[hidden] { display: flex; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
+      .wl-set__sheet {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 480px;
+        height: 100%;
+        max-height: 760px;
+        margin: 0 auto;
+        overflow-y: auto;
+        padding: 18px 22px calc(var(--bottom) + 22px);
+        border-radius: 28px 28px 0 0;
+        background: rgba(24, 24, 54, 0.96);
+        border: 1px solid var(--hair);
+        border-bottom: 0;
+        box-shadow: 0 -20px 60px rgba(6, 6, 20, 0.6);
+        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .wl-set[hidden] .wl-set__sheet { transform: translateY(40px); }
+      .wl-set__head { display: flex; align-items: baseline; justify-content: space-between; }
+      .wl-set__head h2 { margin: 0; font: italic 400 34px/1 var(--serif); color: var(--ink); }
+      .wl-set__done { height: 36px; padding: 0 16px; border: 1px solid var(--hair); border-radius: 12px; background: transparent; font-size: 15px; font-weight: 600; color: var(--ink); }
+      .wl-set__label { margin: 20px 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+      .wl-set__chars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .wl-set__char { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 18px; border: 1px solid rgba(220, 216, 255, 0.16); background: rgba(255, 255, 255, 0.025); font-size: 13px; color: var(--muted); }
+      .wl-set__char canvas { width: 58px; height: 54px; }
+      .wl-set__char[aria-pressed='true'] { border-color: var(--silver); background: rgba(220, 216, 255, 0.08); color: var(--ink); box-shadow: 0 0 24px rgba(205, 200, 255, 0.14); }
+      .wl-set__field { position: relative; flex: 1; min-height: 220px; border-radius: 18px; background: #0c0c1d; overflow: hidden; }
+      .wl-set__field:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+      .wl-set__field canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+      .wl-set__tip { position: absolute; left: 0; right: 0; top: 10px; margin: 0; text-align: center; font-size: 12px; color: var(--faint); pointer-events: none; }
+      .wl-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .wl-set__read { display: flex; align-items: baseline; gap: 18px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+      .wl-set__read b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+      .wl-set__reset { margin-left: auto; padding: 0; border: 0; background: none; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+      @media (prefers-reduced-motion: reduce) {
+        .wl-set, .wl-set__sheet { transition: none; }
+      }
       .wl-fatal { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; background: var(--bg); }
       .wl-fatal h2 { margin: 0; font: 400 34px/1.1 var(--serif); color: var(--ink); }
       .wl-fatal button { justify-self: center; height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--rose); color: #1b1a3c; font-weight: 600; }
@@ -410,6 +486,9 @@
     <div id="map" class="wl-map"></div>
 
     <main id="splash" class="wl-splash">
+      <button class="wl-set-open" id="wl-set-open" type="button" aria-label="Settings" aria-haspopup="dialog">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M13.8 2.6A7.6 7.6 0 1 0 17.4 12 6 6 0 0 1 13.8 2.6Z" fill="none" stroke="#efeaff" stroke-width="1.6" stroke-linejoin="round" /></svg>
+      </button>
       <div class="wl-scene" id="wl-scene" aria-hidden="true">
         <canvas class="wl-scene__warm"></canvas>
         <canvas class="wl-scene__fog"></canvas>
@@ -420,12 +499,32 @@
               <ellipse cx="0" cy="21" rx="9" ry="1.6" fill="#05050f" opacity="0.55" />
               <g class="wl-spk__pop">
                 <g class="wl-spk__turn">
-                  <g transform="translate(-32 -42)">
+                  <g transform="translate(-32 -42)" data-w="ghost">
                     <path fill="#e6e2ff" stroke="#e6e2ff" stroke-width="2.6" stroke-linejoin="round" d="M20 34A12 12 0 0 1 44 34L44 45Q44 51 39 55Q36 51 33 51Q31 55 28 57Q26 51 24 51Q21 54 18 58Q20 51 20 45Z">
                       <animate class="wl-spk__sway" attributeName="d" dur="1.6s" repeatCount="indefinite" values="M20 34A12 12 0 0 1 44 34L44 45Q44 51 39 55Q36 51 33 51Q31 55 28 57Q26 51 24 51Q21 54 18 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 39.34 55Q36 51 33 51Q31 55 28.68 57Q26 51 24 51Q21 54 19.13 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 39.48 55Q36 51 33 51Q31 55 28.96 57Q26 51 24 51Q21 54 19.6 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 39.34 55Q36 51 33 51Q31 55 28.68 57Q26 51 24 51Q21 54 19.13 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 39 55Q36 51 33 51Q31 55 28 57Q26 51 24 51Q21 54 18 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 38.66 55Q36 51 33 51Q31 55 27.32 57Q26 51 24 51Q21 54 16.87 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 38.52 55Q36 51 33 51Q31 55 27.04 57Q26 51 24 51Q21 54 16.4 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 38.66 55Q36 51 33 51Q31 55 27.32 57Q26 51 24 51Q21 54 16.87 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 39 55Q36 51 33 51Q31 55 28 57Q26 51 24 51Q21 54 18 58Q20 51 20 45Z" />
                     </path>
                     <g class="wl-spk__eyes" fill="#24244c"><ellipse cx="34.7" cy="36" rx="1.55" ry="2.15" /><ellipse cx="40.1" cy="36" rx="1.55" ry="2.15" /></g>
                     <path d="M36.3 40.3Q37.4 41.4 38.5 40.3" fill="none" stroke="#24244c" stroke-width="0.9" stroke-linecap="round" />
+                  </g>
+                  <!-- The moon moth and the lantern snail, as WALKERS in src/ui/ghost.ts draws them walking. -->
+                  <g transform="translate(-32 -42)" data-w="moth" fill="#e6e2ff" stroke="#e6e2ff" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M29 52L28 61M37 52L38 61" fill="none" stroke-width="3.2" />
+                    <path class="wl-spk__wing" d="M31 37C23 17 7 19 9 32C10 41 22 43 31 41Z" fill-opacity="0.55" stroke-width="1.4" />
+                    <path class="wl-spk__wing" d="M30 44C19 44 12 53 18 56C23 58 28 52 31 47Z" fill-opacity="0.4" stroke-width="1.2" />
+                    <path d="M38 31Q40 24 46 21M41 32Q46 27 51 27" fill="none" stroke-width="1.3" />
+                    <circle cx="46.4" cy="21" r="1.6" stroke="none" /><circle cx="51.2" cy="27" r="1.6" stroke="none" />
+                    <ellipse cx="34" cy="43" rx="9.5" ry="11" stroke="none" />
+                    <g class="wl-spk__eyes" fill="#24244c" stroke="none"><ellipse cx="35.9" cy="41" rx="1.55" ry="2.15" /><ellipse cx="41.3" cy="41" rx="1.55" ry="2.15" /></g>
+                    <path d="M37.5 45.3Q38.6 46.4 39.7 45.3" fill="none" stroke="#24244c" stroke-width="0.9" />
+                  </g>
+                  <g transform="translate(-32 -42)" data-w="snail">
+                    <path fill="#d6f0f1" d="M10 60Q11 55 19 55L41 55Q44 55 44 49L44 40Q44 32 50.5 32Q57 32 57 40L57 52Q57 61 46 61L13 61Q9 61 10 60Z" />
+                    <path d="M48.5 33L46.5 26M53.5 33L56 27" stroke="#d6f0f1" stroke-width="2" stroke-linecap="round" />
+                    <circle cx="46.5" cy="25.5" r="2.2" fill="#d6f0f1" /><circle cx="56" cy="26.4" r="2.2" fill="#d6f0f1" />
+                    <circle cx="26" cy="42" r="13.5" fill="#f2fbfb" />
+                    <path d="M26 39a3 3 0 1 1-3 3 6 6 0 0 1 6-6 9 9 0 0 1 9 9 12 12 0 0 1-12 12" fill="none" stroke="#9ccfd2" stroke-width="1.6" stroke-linecap="round" />
+                    <g class="wl-spk__eyes" fill="#24244c"><ellipse cx="48.3" cy="42" rx="1.55" ry="2.15" /><ellipse cx="53.7" cy="42" rx="1.55" ry="2.15" /></g>
+                    <path d="M49.9 46.3Q51 47.4 52.1 46.3" fill="none" stroke="#24244c" stroke-width="0.9" stroke-linecap="round" />
                   </g>
                 </g>
               </g>
@@ -455,6 +554,22 @@
         </p>
       </div>
     </main>
+
+    <div class="wl-set" id="wl-set" role="dialog" aria-modal="true" aria-labelledby="wl-set-title" hidden>
+      <div class="wl-set__sheet">
+        <div class="wl-set__head"><h2 id="wl-set-title">Your walk</h2><button class="wl-set__done" id="wl-set-done" type="button">Done</button></div>
+        <p class="wl-set__label">Who walks with you</p>
+        <div class="wl-set__chars" id="wl-set-chars"></div>
+        <p class="wl-set__label">Flashlight</p>
+        <div class="wl-set__field">
+          <canvas id="wl-set-beam" aria-hidden="true"></canvas>
+          <p class="wl-set__tip" aria-hidden="true">Drag the bright corner: up for reach, sideways for width.</p>
+          <input class="wl-sr" id="wl-set-reach" type="range" aria-label="Flashlight reach" />
+          <input class="wl-sr" id="wl-set-width" type="range" aria-label="Flashlight width" />
+        </div>
+        <div class="wl-set__read"><span>Reach <b id="wl-set-r">110 m</b></span><span>Width <b id="wl-set-w">54°</b></span><button class="wl-set__reset" id="wl-set-reset" type="button">Reset</button></div>
+      </div>
+    </div>
 
     <div class="wl-hud" id="wl-hud" hidden>
       <p class="wl-hud__fig"><b id="wl-hud-time">0:00</b><span>time</span></p>
