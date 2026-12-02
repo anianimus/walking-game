@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/start.jpg" width="250" alt="The start screen: Mr Sparkles in the fog over the West Village, and one button, Light up the city.">
+  <img src="docs/images/start.jpg" width="250" alt="The start screen: Mr Sparkles shines his flashlight into the fog over the West Village, his trail lit behind him, above one button, Light up the city.">
   <img src="docs/images/walk.jpg" width="250" alt="Mid-walk: Mr Sparkles floats up West 4th Street in the dark city, the streets he walked glow, and the houses beside them have their windows lit.">
   <img src="docs/images/stats.jpg" width="250" alt="A tap on the map shows the walk so far in three numbers, time, distance and steps, with a button to end the walk.">
 </p>

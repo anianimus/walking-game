@@ -195,8 +195,8 @@
 
       /* ---- First open, no map behind yet: Mr Sparkles in the fog (ADR 0012) ----
          He wanders over a fogged picture of the demo city, a drag moves him, and where he has been
-         stays lit. The script at the end of the body brings it to life; before it runs he glows and
-         pulses in the night. */
+         stays lit. The script at the end of the body brings it to life; before it runs he floats in
+         the night with his flashlight on. */
       .wl-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; touch-action: none; cursor: grab; }
       .wl-scene:active { cursor: grabbing; }
       .wl-has-map .wl-scene { display: none; }
@@ -211,33 +211,39 @@
       /* Mr Sparkles, the ghost light (ADR 0018), as src/ui/ghost.ts draws him walking: he faces the
          way he wanders (--f, set by the scene's script). */
       .wl-spk__turn { transform: scaleX(var(--f, 1)); }
-      .wl-spk__pulse { fill: none; stroke: #dcd8ff; stroke-width: 0.9; opacity: 0; }
-      /* His flashlight: a cone of milky moonlight that points where he goes. */
-      .wl-spk__beam {
+      /* His flashlight, as the map draws it (ADR 0020): only its beam, white and crisp, at full
+         strength to 23° of its 27° and to 70% of its reach, with a thin bright border at its end.
+         The sides come from the conic gradient, the reach from the mask; --r is the reach. */
+      .wl-spk__beam, .wl-spk__beam::after {
+        --r: 110px;
         position: absolute;
-        left: -107px;
-        top: -107px;
-        width: 214px;
-        height: 214px;
-        border-radius: 50%;
+        left: calc(-1 * var(--r));
+        top: calc(-1 * var(--r));
+        width: calc(2 * var(--r));
+        height: calc(2 * var(--r));
         mix-blend-mode: screen;
-        transform: rotate(var(--a, 0deg));
-        background: conic-gradient(from -27deg, rgba(216, 212, 255, 0) 0deg, rgba(216, 212, 255, 0.56) 13deg, rgba(232, 228, 255, 0.62) 27deg, rgba(216, 212, 255, 0.56) 41deg, rgba(216, 212, 255, 0) 54deg);
-        -webkit-mask: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.55) 34%, transparent 68%);
-        mask: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.55) 34%, transparent 68%);
+        background: conic-gradient(from -27deg, rgba(232, 229, 255, 0) 0deg, rgba(232, 229, 255, 0.78) 4deg, rgba(232, 229, 255, 0.78) 50deg, rgba(232, 229, 255, 0) 54deg);
       }
-      /* He floats, his hem sways and he blinks; untouched, he swells and two soft rings leave him,
-         to say he can be moved. */
+      .wl-spk__beam {
+        transform: rotate(var(--a, 0deg));
+        -webkit-mask: radial-gradient(circle closest-side, rgba(0, 0, 0, 0.25) 2%, #000 15%, #000 70%, transparent 100%);
+        mask: radial-gradient(circle closest-side, rgba(0, 0, 0, 0.25) 2%, #000 15%, #000 70%, transparent 100%);
+      }
+      .wl-spk__beam::after {
+        content: '';
+        left: 0;
+        top: 0;
+        -webkit-mask: radial-gradient(circle closest-side, transparent 72%, #000 75%, transparent 79%);
+        mask: radial-gradient(circle closest-side, transparent 72%, #000 75%, transparent 79%);
+      }
+      /* He floats, his hem sways and he blinks; untouched, he swells, to say he can be moved. */
       @media (prefers-reduced-motion: no-preference) {
         .wl-spk__bob { animation: wl-drift 9s ease-in-out infinite; }
         .wl-spk__eyes { animation: wl-blink 3.3s linear infinite; }
-        .wl-spk[data-invite] .wl-spk__pulse { animation: wl-invite 2.4s ease-out infinite; }
-        .wl-spk[data-invite] .wl-spk__pulse + .wl-spk__pulse { animation-delay: 1.2s; }
         .wl-spk[data-invite] .wl-spk__pop { animation: wl-swell 1.2s ease-in-out infinite; }
       }
       @keyframes wl-drift { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(3px, -3px); } 45% { transform: translate(-2px, -4.5px); } 70% { transform: translate(-3.5px, 1px); } 85% { transform: translate(1.5px, 2px); } }
       @keyframes wl-blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.12); } }
-      @keyframes wl-invite { 0% { opacity: 0.75; transform: scale(0.7); } 100% { opacity: 0; transform: scale(3.6); } }
       @keyframes wl-swell { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.22); } }
 
       /* After a walk: the distance, large, and what it added to your map. */
@@ -410,16 +416,7 @@
         <div class="wl-spk" data-invite>
           <div class="wl-spk__beam"></div>
           <svg viewBox="-60 -60 120 120">
-            <defs>
-              <radialGradient id="wl-moon">
-                <stop offset="0" stop-color="#efeaff" stop-opacity="0.55" />
-                <stop offset="1" stop-color="#efeaff" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-            <circle class="wl-spk__pulse" r="12" />
-            <circle class="wl-spk__pulse" r="12" />
             <g class="wl-spk__bob">
-              <circle r="21.6" fill="url(#wl-moon)" opacity="0.6" />
               <ellipse cx="0" cy="21" rx="9" ry="1.6" fill="#05050f" opacity="0.55" />
               <g class="wl-spk__pop">
                 <g class="wl-spk__turn">
@@ -516,8 +513,9 @@
         var still = matchMedia('(prefers-reduced-motion: reduce)');
         // His hem sways by SMIL, which CSS cannot stop: held still with reduced motion.
         if (still.matches) me.querySelector('svg').pauseAnimations();
-        // Canvas pixels per CSS pixel: the fog is all soft edges, so half is plenty.
-        var Q = 0.5, FOG = '#0c0c1d';
+        // Canvas pixels per CSS pixel: half is plenty. R and HALF: his beam's reach and half-angle,
+        // as .wl-spk__beam draws it.
+        var Q = 0.5, FOG = '#0c0c1d', R = 110, HALF = (27 * Math.PI) / 180;
         var W = 0, H = 0, cx = 0, cy = 0, ax = 0, ay = 0, low = 0;
         var x = 0, y = 0, tx = 0, ty = 0, dx = 0, dy = -1, held = -1e9, last = 0, on = false, drawn = false;
         function visible() {
@@ -537,17 +535,19 @@
           fog.height = warm.height = Math.round(H * Q);
           fx.setTransform(Q, 0, 0, Q, 0, 0);
           wx.setTransform(Q, 0, 0, Q, 0, 0);
+          wx.lineCap = 'round';
           scene.style.setProperty('--cx', cx + 'px');
           scene.style.setProperty('--cy', cy + 'px');
           drawn = false;
         }
-        function blob(c, bx, by, r, a, rgb) {
-          var g = c.createRadialGradient(bx, by, 0, bx, by, r);
-          g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')');
-          g.addColorStop(0.55, 'rgba(' + rgb + ',' + a * 0.7 + ')');
-          g.addColorStop(1, 'rgba(' + rgb + ',0)');
-          c.fillStyle = g;
-          c.fillRect(bx - r, by - r, 2 * r, 2 * r);
+        // His trail: a thin moonlit line where he went, as a walked street lights on the map.
+        function trail(px, py, w, a) {
+          wx.strokeStyle = 'rgba(214,208,255,' + a + ')';
+          wx.lineWidth = w;
+          wx.beginPath();
+          wx.moveTo(px, py);
+          wx.lineTo(x, y);
+          wx.stroke();
         }
         function aim(e) {
           tx = e.clientX;
@@ -578,17 +578,25 @@
           me.style.top = y + 'px';
           me.style.setProperty('--a', (Math.atan2(dx, -dy) * 180) / Math.PI + 'deg');
           if (Math.abs(dx) > 0.25) me.style.setProperty('--f', dx > 0 ? 1 : -1);
-          // Where he has been stays lit: the moonlit trail, which the fog never covers again. Around
-          // him and ahead in his beam the fog only thins, and closes when he moves on.
-          blob(wx, x, y, 27, 0.16, '214,208,255');
+          // Where he has been stays lit: the moonlit trail, which the fog never covers again. His
+          // beam clears the fog ahead of him, and it closes when he moves on. Nothing lights around him.
+          trail(px, py, 22, 0.05);
+          trail(px, py, 8, 0.3);
           fx.globalCompositeOperation = 'copy';
           fx.fillStyle = FOG;
           fx.fillRect(0, 0, W, H);
           fx.globalCompositeOperation = 'destination-out';
           fx.drawImage(warm, 0, 0, W, H);
-          blob(fx, x, y, 65, 0.5, '0,0,0');
-          blob(fx, x + dx * 50, y + dy * 50, 62, 0.38, '0,0,0');
-          blob(fx, x + dx * 93, y + dy * 93, 53, 0.2, '0,0,0');
+          var h0 = Math.atan2(dy, dx), g = fx.createRadialGradient(x, y, 0, x, y, R);
+          g.addColorStop(0.02, 'rgba(0,0,0,0.2)');
+          g.addColorStop(0.15, 'rgba(0,0,0,0.92)');
+          g.addColorStop(0.7, 'rgba(0,0,0,0.92)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          fx.fillStyle = g;
+          fx.beginPath();
+          fx.moveTo(x, y);
+          fx.arc(x, y, R, h0 - HALF, h0 + HALF);
+          fx.fill();
         }
         function frame(t) {
           if (!visible()) {
