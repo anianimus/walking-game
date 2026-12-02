@@ -10,7 +10,6 @@ export const TILEJSON_URL = 'https://tiles.openfreemap.org/planet';
 /** localStorage keys shared with the boot script in index.html. */
 export const TILES_KEY = 'wl-tiles';
 export const POS_KEY = 'wl-pos';
-export const STATS_KEY = 'wl-stats';
 export const WALKING_KEY = 'wl-walking';
 
 const VALID = /^https:\/\/tiles\.openfreemap\.org\/[\w./-]+\/\{z\}\/\{x\}\/\{y\}\.pbf$/;

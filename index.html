@@ -195,14 +195,11 @@
         background: linear-gradient(180deg, rgba(21, 21, 46, 0) 0, rgba(21, 21, 46, 0.86) 40px, var(--bg) 64px);
         transition: opacity 0.9s ease;
       }
-      .wl-title { margin: 0; font: italic 400 54px/0.96 var(--serif); color: var(--ink); text-shadow: 0 0 26px rgba(205, 200, 255, 0.2); }
-      .wl-role { margin: 8px 0 0; font: italic 400 19px/1.25 var(--serif); color: var(--silver); }
-      .wl-lead { margin: 14px 0 0; font-size: 17px; line-height: 1.45; color: var(--text); }
 
       /* ---- First open, no map behind yet: Mr Sparkles in the fog (ADR 0012) ----
          He wanders over a fogged picture of the demo city, a drag moves him, and where he has been
-         stays lit. The script at the end of the body brings it to life; before it runs he glows and
-         pulses in the night. */
+         stays lit. The script at the end of the body brings it to life; before it runs he floats in
+         the night with his flashlight on. */
       .wl-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; touch-action: none; cursor: grab; }
       .wl-scene:active { cursor: grabbing; }
       .wl-has-map .wl-scene { display: none; }
@@ -217,45 +214,40 @@
       /* Mr Sparkles, the ghost light (ADR 0018), as src/ui/ghost.ts draws him walking: he faces the
          way he wanders (--f, set by the scene's script). */
       .wl-spk__turn { transform: scaleX(var(--f, 1)); }
-      .wl-spk__pulse { fill: none; stroke: #dcd8ff; stroke-width: 0.9; opacity: 0; }
       /* The walker picked in the settings (ADR 0022), named by a class the boot script sets. */
       .wl-spk [data-w] { display: none; }
       .wl-w-ghost .wl-spk [data-w='ghost'], .wl-w-moth .wl-spk [data-w='moth'], .wl-w-snail .wl-spk [data-w='snail'] { display: inline; }
       .wl-spk .wl-spk__wing { transform-origin: 100% 80%; }
-      /* His flashlight: a cone of milky moonlight that points where he goes. */
+      /* His flashlight, as the map draws it (ADR 0020): only its beam, white and crisp, at full
+         strength to 23° of its 27° and to 70% of its reach. The sides come from the conic
+         gradient, the reach from the mask; --r is the reach. */
       .wl-spk__beam {
+        --r: 110px;
         position: absolute;
-        left: -107px;
-        top: -107px;
-        width: 214px;
-        height: 214px;
-        border-radius: 50%;
+        left: calc(-1 * var(--r));
+        top: calc(-1 * var(--r));
+        width: calc(2 * var(--r));
+        height: calc(2 * var(--r));
         mix-blend-mode: screen;
+        background: conic-gradient(from -27deg, rgba(232, 229, 255, 0) 0deg, rgba(232, 229, 255, 0.78) 4deg, rgba(232, 229, 255, 0.78) 50deg, rgba(232, 229, 255, 0) 54deg);
         transform: rotate(var(--a, 0deg));
-        background: conic-gradient(from -27deg, rgba(216, 212, 255, 0) 0deg, rgba(216, 212, 255, 0.56) 13deg, rgba(232, 228, 255, 0.62) 27deg, rgba(216, 212, 255, 0.56) 41deg, rgba(216, 212, 255, 0) 54deg);
-        -webkit-mask: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.55) 34%, transparent 68%);
-        mask: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.55) 34%, transparent 68%);
+        -webkit-mask: radial-gradient(circle closest-side, rgba(0, 0, 0, 0.25) 2%, #000 15%, #000 70%, transparent 100%);
+        mask: radial-gradient(circle closest-side, rgba(0, 0, 0, 0.25) 2%, #000 15%, #000 70%, transparent 100%);
       }
-      .wl-hint { position: absolute; left: 50%; top: calc(38% + 44px); margin: 0; transform: translateX(-50%); white-space: nowrap; font-size: 12.5px; font-weight: 600; color: rgba(220, 216, 255, 0.62); pointer-events: none; transition: opacity 0.6s ease; }
-      /* He floats, his hem sways and he blinks; untouched, he swells and two soft rings leave him,
-         to say he can be moved. */
+      /* He floats, his hem sways and he blinks; untouched, he swells, to say he can be moved. */
       @media (prefers-reduced-motion: no-preference) {
         .wl-spk__bob { animation: wl-drift 9s ease-in-out infinite; }
         .wl-spk__eyes { animation: wl-blink 3.3s linear infinite; }
         .wl-spk__wing { animation: wl-flap 0.9s ease-in-out infinite; }
-        .wl-spk[data-invite] .wl-spk__pulse { animation: wl-invite 2.4s ease-out infinite; }
-        .wl-spk[data-invite] .wl-spk__pulse + .wl-spk__pulse { animation-delay: 1.2s; }
         .wl-spk[data-invite] .wl-spk__pop { animation: wl-swell 1.2s ease-in-out infinite; }
       }
       @keyframes wl-drift { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(3px, -3px); } 45% { transform: translate(-2px, -4.5px); } 70% { transform: translate(-3.5px, 1px); } 85% { transform: translate(1.5px, 2px); } }
       @keyframes wl-flap { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-9deg); } }
       @keyframes wl-blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.12); } }
-      @keyframes wl-invite { 0% { opacity: 0.75; transform: scale(0.7); } 100% { opacity: 0; transform: scale(3.6); } }
       @keyframes wl-swell { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.22); } }
 
       /* After a walk: the distance, large, and what it added to your map. */
       .wl-sum { display: none; width: 100%; flex-direction: column; align-items: center; text-align: center; }
-      .wl-summary .wl-head, .wl-summary .wl-stats { display: none; }
       .wl-summary .wl-sum { display: flex; }
       .wl-hero { margin: 0; font: 400 96px/0.9 var(--serif); letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; }
       .wl-hero i { margin-left: 8px; font-size: 40px; letter-spacing: 0; color: var(--silver); }
@@ -269,8 +261,6 @@
       .wl-bye { margin: 16px 0 0; font: italic 400 18px/1.3 var(--serif); color: var(--muted); }
       .wl-sum[data-empty] .wl-bye { display: none; }
 
-      .wl-stats { margin: 14px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-      .wl-stats b { color: var(--text); font-weight: 600; }
       .wl-msg { margin: 20px 0 0; padding: 12px 14px; width: 100%; border-radius: 14px; background: rgba(242, 196, 214, 0.08); border: 1px solid rgba(242, 196, 214, 0.3); font-size: 14px; line-height: 1.45; text-align: left; color: #f6dbe6; }
       .wl-msg b { color: var(--ink); font-weight: 600; }
       /* Start: a lantern of solid moonlight. */
@@ -290,6 +280,17 @@
         transition: transform 0.12s ease, box-shadow 0.25s ease;
       }
       .wl-summary .wl-go { margin-top: 24px; }
+      /* Before a walk a tap anywhere starts it (ADR 0023): Start is there only for the keyboard and
+         screen readers, and shows when it has keyboard focus. */
+      .wl-card:not(.wl-summary) .wl-go:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .wl-card:not(.wl-summary)::before { opacity: 0; }
+      /* The one line before a walk: how to start it. */
+      .wl-tap { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-align: center; color: var(--muted); }
+      .wl-summary .wl-tap { display: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        .wl-tap { animation: wl-breathe 3.2s ease-in-out infinite; }
+      }
+      @keyframes wl-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
       .wl-go:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 10px 36px rgba(150, 146, 230, 0.34); }
       .wl-go:active { transform: scale(0.98); background: #f6f4ff; }
       .wl-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -308,17 +309,15 @@
         animation: wl-spin 0.8s linear infinite;
       }
       @keyframes wl-spin { to { transform: rotate(360deg); } }
-      /* One line: what happens to your location, or, wherever the map shows, whose map it is. */
+      /* Wherever the map shows, whose map it is. */
       .wl-fine { margin: 12px 0 0; font-size: 13px; line-height: 1.5; text-align: center; color: var(--muted); }
       .wl-fine a { text-decoration: none; white-space: nowrap; }
       .wl-fine a:hover { text-decoration: underline; }
-      .wl-fine__credit, .wl-has-map .wl-fine__privacy { display: none; }
+      .wl-fine__credit { display: none; }
       .wl-has-map .wl-fine__credit { display: inline; }
       @media (max-height: 660px) {
         .wl-hero { font-size: 84px; }
         .wl-hero i { font-size: 36px; }
-        .wl-title { font-size: 44px; }
-        .wl-lead { font-size: 16px; }
       }
       /* A phone on its side: the essentials, with Start in view and no scrolling. */
       @media (max-height: 500px) {
@@ -329,9 +328,7 @@
         .wl-rule { margin-top: 12px; }
         .wl-label { margin-top: 10px; }
         .wl-names, .wl-names[data-long] { font-size: 24px; }
-        .wl-title { font-size: 36px; }
-        .wl-lead, .wl-bye { display: none; }
-        .wl-stats { margin-top: 14px; }
+        .wl-bye { display: none; }
         .wl-go, .wl-summary .wl-go { margin-top: 16px; height: 52px; }
         .wl-fine { margin-top: 10px; }
       }
@@ -500,16 +497,7 @@
         <div class="wl-spk" data-invite>
           <div class="wl-spk__beam"></div>
           <svg viewBox="-60 -60 120 120">
-            <defs>
-              <radialGradient id="wl-moon">
-                <stop offset="0" stop-color="#efeaff" stop-opacity="0.55" />
-                <stop offset="1" stop-color="#efeaff" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-            <circle class="wl-spk__pulse" r="12" />
-            <circle class="wl-spk__pulse" r="12" />
             <g class="wl-spk__bob">
-              <circle r="21.6" fill="url(#wl-moon)" opacity="0.6" />
               <ellipse cx="0" cy="21" rx="9" ry="1.6" fill="#05050f" opacity="0.55" />
               <g class="wl-spk__pop">
                 <g class="wl-spk__turn">
@@ -545,15 +533,8 @@
             </g>
           </svg>
         </div>
-        <p class="wl-hint">drag me, I leave the lights on</p>
       </div>
       <div class="wl-card">
-        <div class="wl-head">
-          <h1 class="wl-title">Mr Sparkles</h1>
-          <p class="wl-role">A ghost light who walks you home.</p>
-          <p class="wl-lead">I am a small light that lives in the night. Walk a street with me and I leave it lit for good: its houses, its windows, its name. Only the streets you walk count.</p>
-        </div>
-
         <section class="wl-sum" aria-live="polite">
           <p class="wl-hero"><span id="wl-sum-dist">0</span><i id="wl-sum-unit">m</i></p>
           <p class="wl-sub" id="wl-sum-sub"></p>
@@ -564,11 +545,10 @@
           <p class="wl-bye">Sleep well. The moon keeps them now.</p>
         </section>
 
-        <p class="wl-stats" id="wl-stats" hidden></p>
         <p class="wl-msg" id="wl-msg" role="alert" hidden></p>
-        <button class="wl-go" id="wl-go" type="button">Start walking</button>
+        <p class="wl-tap" aria-hidden="true">Tap anywhere to start</p>
+        <button class="wl-go" id="wl-go" type="button">Light up the city</button>
         <p class="wl-fine">
-          <span class="wl-fine__privacy">Your location stays on this phone.</span>
           <span class="wl-fine__credit">
             <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>&nbsp;·
             <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>&nbsp;·
@@ -612,18 +592,20 @@
       // soon as it is up. The iPhone app asks for location through its native GPS then.
       (function () {
         var B = window.__wl, go = document.getElementById('wl-go');
-        if (B.sim) {
-          go.textContent = 'Start the demo walk';
-          document.querySelector('.wl-fine__privacy').textContent = 'A walk through New York, no location needed.';
-        }
-        try {
-          var s = JSON.parse(localStorage.getItem('wl-stats' + B.sfx) || 'null');
-          if (s && s.streets > 0) {
-            var el = document.getElementById('wl-stats');
-            el.innerHTML = '<b>' + s.streets + '</b> street' + (s.streets === 1 ? '' : 's') + ' lit · <b>' + s.km + '</b> km walked';
-            el.hidden = false;
-          }
-        } catch (e) {}
+        var splash = document.getElementById('splash'), card = splash.querySelector('.wl-card');
+        // Before a walk, a tap anywhere is Start (ADR 0023); a drag only moves Mr Sparkles. The
+        // tap is still in hand when it clicks Start, so the compass may still ask below.
+        var sx = 0, sy = 0, st = 0;
+        splash.addEventListener('pointerdown', function (e) {
+          sx = e.clientX;
+          sy = e.clientY;
+          st = e.timeStamp;
+        });
+        splash.addEventListener('click', function (e) {
+          if (card.classList.contains('wl-summary') || e.target.closest('button, a, input')) return;
+          if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 12 || e.timeStamp - st > 600) return;
+          go.click();
+        });
         go.addEventListener('click', function () {
           // Turn the phone to look around: on iPhone the compass needs permission, which a page
           // may only ask for in a tap, so it asks on every Start tap until it has it (the iPhone
@@ -656,16 +638,17 @@
       (function () {
         var h = document.documentElement, splash = document.getElementById('splash');
         var scene = document.getElementById('wl-scene'), card = splash.querySelector('.wl-card');
-        var me = scene.querySelector('.wl-spk'), hint = scene.querySelector('.wl-hint');
+        var me = scene.querySelector('.wl-spk');
         var fog = scene.querySelector('.wl-scene__fog'), warm = scene.querySelector('.wl-scene__warm');
         var fx = fog.getContext('2d'), wx = warm.getContext('2d');
         if (!fx || !wx) return;
         var still = matchMedia('(prefers-reduced-motion: reduce)');
         // His hem sways by SMIL, which CSS cannot stop: held still with reduced motion.
         if (still.matches) me.querySelector('svg').pauseAnimations();
-        // Canvas pixels per CSS pixel: the fog is all soft edges, so half is plenty.
-        var Q = 0.5, FOG = '#0c0c1d';
-        var W = 0, H = 0, cx = 0, cy = 0, ax = 0, ay = 0, low = 0, hw = 0;
+        // Canvas pixels per CSS pixel: half is plenty. R and HALF: his beam's reach and half-angle,
+        // as .wl-spk__beam draws it.
+        var Q = 0.5, FOG = '#0c0c1d', R = 110, HALF = (27 * Math.PI) / 180;
+        var W = 0, H = 0, cx = 0, cy = 0, ax = 0, ay = 0, low = 0;
         var x = 0, y = 0, tx = 0, ty = 0, dx = 0, dy = -1, held = -1e9, last = 0, on = false, drawn = false;
         function visible() {
           return !h.classList.contains('wl-walking') && !h.classList.contains('wl-has-map');
@@ -680,28 +663,28 @@
           cy = (top + low) / 2;
           ax = Math.min(95, W * 0.27);
           ay = Math.min(130, (low - top) * 0.3);
-          hw = hint.offsetWidth / 2 + 12;
           fog.width = warm.width = Math.round(W * Q);
           fog.height = warm.height = Math.round(H * Q);
           fx.setTransform(Q, 0, 0, Q, 0, 0);
           wx.setTransform(Q, 0, 0, Q, 0, 0);
+          wx.lineCap = 'round';
           scene.style.setProperty('--cx', cx + 'px');
           scene.style.setProperty('--cy', cy + 'px');
           drawn = false;
         }
-        function blob(c, bx, by, r, a, rgb) {
-          var g = c.createRadialGradient(bx, by, 0, bx, by, r);
-          g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')');
-          g.addColorStop(0.55, 'rgba(' + rgb + ',' + a * 0.7 + ')');
-          g.addColorStop(1, 'rgba(' + rgb + ',0)');
-          c.fillStyle = g;
-          c.fillRect(bx - r, by - r, 2 * r, 2 * r);
+        // His trail: a moonlit band where he went, as a walked street lights on the map.
+        function trail(px, py, w, a) {
+          wx.strokeStyle = 'rgba(214,208,255,' + a + ')';
+          wx.lineWidth = w;
+          wx.beginPath();
+          wx.moveTo(px, py);
+          wx.lineTo(x, y);
+          wx.stroke();
         }
         function aim(e) {
           tx = e.clientX;
           ty = Math.min(e.clientY, low);
           held = performance.now();
-          hint.style.opacity = 0;
         }
         function step(t) {
           var idle = t - held > 1800;
@@ -727,19 +710,25 @@
           me.style.top = y + 'px';
           me.style.setProperty('--a', (Math.atan2(dx, -dy) * 180) / Math.PI + 'deg');
           if (Math.abs(dx) > 0.25) me.style.setProperty('--f', dx > 0 ? 1 : -1);
-          hint.style.left = Math.max(hw, Math.min(W - hw, x)) + 'px';
-          hint.style.top = y + 44 + 'px';
-          // Where he has been stays lit: the moonlit trail, which the fog never covers again. Around
-          // him and ahead in his beam the fog only thins, and closes when he moves on.
-          blob(wx, x, y, 27, 0.16, '214,208,255');
+          // Where he has been stays lit: the moonlit trail, which the fog never covers again. His
+          // beam clears the fog ahead of him, and it closes when he moves on. Nothing lights around him.
+          trail(px, py, 46, 0.05);
+          trail(px, py, 20, 0.3);
           fx.globalCompositeOperation = 'copy';
           fx.fillStyle = FOG;
           fx.fillRect(0, 0, W, H);
           fx.globalCompositeOperation = 'destination-out';
           fx.drawImage(warm, 0, 0, W, H);
-          blob(fx, x, y, 65, 0.5, '0,0,0');
-          blob(fx, x + dx * 50, y + dy * 50, 62, 0.38, '0,0,0');
-          blob(fx, x + dx * 93, y + dy * 93, 53, 0.2, '0,0,0');
+          var h0 = Math.atan2(dy, dx), g = fx.createRadialGradient(x, y, 0, x, y, R);
+          g.addColorStop(0.02, 'rgba(0,0,0,0.2)');
+          g.addColorStop(0.15, 'rgba(0,0,0,0.92)');
+          g.addColorStop(0.7, 'rgba(0,0,0,0.92)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          fx.fillStyle = g;
+          fx.beginPath();
+          fx.moveTo(x, y);
+          fx.arc(x, y, R, h0 - HALF, h0 + HALF);
+          fx.fill();
         }
         function frame(t) {
           if (!visible()) {

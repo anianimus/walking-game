@@ -8,7 +8,7 @@ import { WalkAlong, type Walked } from '../core/walkAlong';
 import { SightController } from './sightController';
 import { StreetGraph } from '../data/graph';
 import { TileSource, type GraphTile } from '../data/tiles';
-import { POS_KEY, STATS_KEY, WALKING_KEY, refreshTemplate } from '../data/tileUrl';
+import { POS_KEY, WALKING_KEY, refreshTemplate } from '../data/tileUrl';
 import { distanceM, expandBBox, polylineDistanceM, projectOnPolylineM } from '../geo/geo';
 import { pageTime } from '../map/fog/fogLayer';
 import { LONG_AGO } from '../map/fog/geometry';
@@ -127,7 +127,7 @@ export async function startApp(): Promise<void> {
   const settings = loadSettings();
   applySettings(theme, settings);
 
-  const splash = new Splash(sim);
+  const splash = new Splash();
   const hud = new Hud(() => void endWalk());
   const toasts = new Toasts();
 
@@ -198,7 +198,6 @@ export async function startApp(): Promise<void> {
   const sight = new SightController(theme, view, graph, tiles, (id) => progress.houses.has(id));
   await sight.load(storage);
   refreshNames(true);
-  writeLifetime();
   ready = true;
   // Tiles that arrived while the records loaded.
   relight([...graph.blocks.values()]);
@@ -278,13 +277,6 @@ export async function startApp(): Promise<void> {
     if (Date.now() - posSavedAt < 10_000) return;
     posSavedAt = Date.now();
     writeLocal(key(POS_KEY), { lon: Math.round(f.lon * 1e5) / 1e5, lat: Math.round(f.lat * 1e5) / 1e5 });
-  }
-
-  function writeLifetime(): void {
-    const km = walks.reduce((s, w) => s + w.distanceM, 0) / 1000;
-    const l = { streets: progress.streetsMet, km: km < 10 ? km.toFixed(1) : String(Math.round(km)) };
-    writeLocal(key(STATS_KEY), l);
-    splash.setLifetime(l);
   }
 
   /** Gold names follow the lit streets; rebuilt at most about once a second. */
@@ -629,7 +621,6 @@ export async function startApp(): Promise<void> {
     await Promise.all([flushLit(), flushSeen()]);
     await storage.delete('meta', 'activeSession');
     provider.reset?.();
-    writeLifetime();
     hud.hideAll();
     if (showSummary) splash.summary({ walk: rec, newHouses: s.newHouses ?? 0 });
     else splash.intro();
