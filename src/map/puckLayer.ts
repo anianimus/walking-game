@@ -1,116 +1,52 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MlMap } from 'maplibre-gl';
-import type { Pencil, Theme } from '../theme';
-import { mrDocument } from '../ui/art';
-import { CLAIM_S, drawMarks, faceY, marksSVG, poseAt, SPOT_S, TAP_S, type Moment } from '../ui/face';
+import type { Theme } from '../theme';
+import { CLAIM_S, drawGhost, type Feeling, type GhostInk, mixPose, poseAt, type Pose, SLEEP_S, TAP_S } from '../ui/ghost';
 import { mercX, mercY } from './fog/geometry';
 import { localMatrix, program, type Program } from './gl';
 
 export interface PuckState {
   lon: number;
   lat: number;
-  /** His crayon: the one of the street he walks. */
-  tone: number;
-  /** How worn down he is, 1 new (wearAfter). */
-  wear: number;
   /** Where he goes, degrees clockwise from north, or null before he has moved. */
   heading: number | null;
-  /** Walking, he colors in, scrubbing left and right; standing still, he blinks, looks around and dozes off. */
+  /** Walking, he floats ahead leaning forward; standing still, he looks around, then dozes off. */
   walking: boolean;
 }
 
-// As in the design: a 32 × 53.4 CSS px box (his 0 0 60 100 viewBox, fit in), placed 16 px left of
-// you and 51.2 px up, so his tip (30, 96) is on you. Lean and stroke turn about that point, the pop
-// squashes about 50% 96% of the box.
-const W = 32;
-const H = 53.4;
-const OY = 51.2;
-const POP_Y = 0.96 * H;
-/** Half-size of the quad he is drawn in, CSS px: room for him leaning, scrubbing and popping. */
-const REACH = 64;
-/** One stroke of his coloring, left to right or back (ms), and how far his tip goes each way (CSS px). */
-const STROKE_MS = 220;
-const STROKE_PX = 3;
-/** At mid-stroke his top leads the stroke by this much (degrees); he is upright where it turns. */
-const STROKE_TILT = 7;
-/** He colors while he went at walking pace this recently (ms): a slow frame does not stop him. */
+/** His 64-unit box on the map is BOX CSS px; he and his light fit in LEFT..RIGHT × TOP..BOTTOM around his foot. */
+const BOX = 58;
+const K = BOX / 64;
+const LEFT = -40, TOP = -60, RIGHT = 40, BOTTOM = 10;
+/** He walks while he went at walking pace this recently (ms): a slow frame does not stop him. */
 const WALKED_MS = 400;
-const POP_MS = 450;
-/** He looks at a finger (or the mouse) this close to his eyes (CSS px), for this long after it moved (ms). */
-const LOOK_PX = 80;
-const LOOK_MS = 2500;
-/** His units (0 0 60 100) in CSS px. */
-const UNIT = W / 60;
+/** A change of moment eases over this long (s). */
+const MIX_S = 0.3;
 const DEG = Math.PI / 180;
-
-/** CSS cubic-bezier(x1, y1, x2, y2) as a function of progress 0..1. */
-export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (x: number) => number {
-  const at = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
-  return (x) => {
-    let lo = 0, hi = 1, t = x;
-    for (let i = 0; i < 24; i++) {
-      t = (lo + hi) / 2;
-      if (at(x1, x2, t) < x) lo = t;
-      else hi = t;
-    }
-    return at(y1, y2, t);
-  };
-}
-const easeInOut = cubicBezier(0.42, 0, 0.58, 1);
-const popEase = cubicBezier(0.3, 1.7, 0.5, 1);
-
-/**
- * His coloring stroke at `now` (ms), the way a hand colors in: left, right, left, right across the
- * page, never up and down, so he never seems to hop. Returns how far his tip is right of you (CSS px)
- * and his tilt (degrees, his top to the right): his top leads each stroke, upright where it turns.
- */
-export function strokeAt(now: number): [shift: number, tilt: number] {
-  const t = (now / STROKE_MS) % 2;
-  const ph = t > 1 ? 2 - t : t;
-  return [STROKE_PX * (2 * easeInOut(ph) - 1), STROKE_TILT * (t > 1 ? -1 : 1) * Math.sin(Math.PI * ph)];
-}
 
 const VS = `#version 300 es
 in vec2 a_corner;
 uniform mat4 u_matrix;
-out vec2 v_px;
+uniform vec2 u_view;
+out vec2 v_uv;
 void main() {
-  v_px = a_corner * ${REACH}.0;
-  gl_Position = u_matrix * vec4(v_px, 0.0, 1.0);
+  // Upright on screen: a corner in CSS px from his foot, turned by the map's bearing.
+  vec2 s = mix(vec2(${LEFT}.0, ${TOP}.0), vec2(${RIGHT}.0, ${BOTTOM}.0), a_corner);
+  v_uv = a_corner;
+  gl_Position = u_matrix * vec4(u_view.x * s.x - u_view.y * s.y, u_view.y * s.x + u_view.x * s.y, 0.0, 1.0);
 }`;
 
 const FS = `#version 300 es
 precision highp float;
-in vec2 v_px;
+in vec2 v_uv;
 uniform sampler2D u_tex;
-uniform vec2 u_view;
-uniform vec2 u_turn;
-uniform float u_shift;
-uniform vec2 u_pop;
-uniform vec2 u_box;
-uniform float u_scale;
 out vec4 o;
-vec2 rot(vec2 p, vec2 cs) { return vec2(cs.x * p.x - cs.y * p.y, cs.y * p.x + cs.x * p.y); }
-void main() {
-  // CSS px from his tip on screen, y down: the stroke moves it off you, left and right.
-  vec2 d = rot(v_px, u_view) - vec2(u_shift, 0.0);
-  // His shadow on the paper: 17 x 5.2 px, 13% black, 1 px below his tip.
-  vec2 r = vec2(8.5, 2.6);
-  vec2 e = (d - vec2(0.0, 1.0)) / r;
-  float edge = (dot(e, e) - 1.0) / max(2.0 * length(e / r), 1e-4);
-  float shadow = 0.13 * clamp(0.5 - edge * u_scale, 0.0, 1.0);
-  // Him: undo the lean and the stroke's tilt about his tip, then the pop, into his box.
-  vec2 v = rot(d, u_turn);
-  vec2 q = vec2(${W / 2}.0, ${POP_Y}) + (v + vec2(0.0, ${OY - POP_Y})) / u_pop;
-  vec4 c = texture(u_tex, q / u_box);
-  o = c + vec4(0.0, 0.0, 0.0, shadow) * (1.0 - c.a);
-}`;
+void main() { o = texture(u_tex, v_uv); }`;
 
 /**
- * You on the map, as Mr Sparkles (ADR 0015): the crayon of the design, his tip where you are, in the
- * crayon of the street he colors. His body is rasterized only when his crayon or wear changes; his
- * arms and face (face.ts) are drawn over it on a canvas only when they change, which goes to the GPU
- * as his texture. His stroke, lean, pop and shadow are drawn on the GPU in the same frame as the map
- * (a DOM marker trails the map by a frame while the camera follows you, which reads as jitter).
+ * You on the map, as Mr Sparkles the ghost light (ADR 0018), facing the way he goes on screen. Each
+ * frame he is drawn on a small canvas (ghost.ts) that goes to the GPU as a texture, drawn in the same
+ * frame as the map (a DOM marker trails the map by a frame while the camera follows you, which reads
+ * as jitter). Where you look shows in the fog's beam, not on him.
  */
 export class PuckLayer implements CustomLayerInterface {
   readonly id = 'wl-puck';
@@ -123,67 +59,42 @@ export class PuckLayer implements CustomLayerInterface {
   private tex: WebGLTexture | null = null;
   private broken = false;
   private state: PuckState | null = null;
-  private pencils: Pencil[];
+  private ink: GhostInk;
   private calm = matchMedia('(prefers-reduced-motion: reduce)');
-  /**
-   * The body wanted and the one drawn, at its device scale; his whole drawing, the pose in it, and
-   * whether it still has to go to the GPU.
-   */
-  private want = '';
-  private body: HTMLCanvasElement | null = null;
-  private bodyScale = 1;
-  private img: HTMLCanvasElement | null = null;
-  private posed = '';
-  private box: [number, number] = [W, H];
-  private fresh = false;
-  private lean = 0;
-  private leanTo = 0;
-  private snap = true;
+  private img = document.createElement('canvas');
+  private facing = 1;
+  private sway = 0;
   private lastT = 0;
   private walkedAt = -Infinity;
-  /** How much he colors, 0..1: eased in and out, so starting and stopping never jolt him. */
-  private stroke = 0;
-  private shift = 0;
-  private popAt = -Infinity;
-  private spotAt = -Infinity;
-  private tapAt = -Infinity;
   private shownAt = -Infinity;
-  private finger: { x: number; y: number; at: number } | null = null;
-  /** Asleep (standing still a while): the bubble floats a Zzz up from his head. */
-  asleep = false;
+  private claimAt = -Infinity;
+  private tapAt = -Infinity;
+  /** The moment he is in, the pose he eases from since it began, and the pose drawn last. */
+  private kind: Feeling | null = null;
+  private from: Pose | null = null;
+  private fromAt = 0;
+  private last: Pose | null = null;
 
   constructor(theme: Theme) {
-    this.pencils = theme.pencils;
+    this.ink = theme.puck;
   }
 
   set(s: PuckState | null): void {
-    if (s?.walking) this.walkedAt = performance.now();
-    if (s && !this.state) this.shownAt = performance.now();
-    if (!s) {
-      this.snap = true;
-      this.asleep = false;
-    }
+    const now = performance.now();
+    if (s?.walking) this.walkedAt = now;
+    if (s && !this.state) this.shownAt = now;
+    if (!s) this.kind = null;
     this.state = s;
   }
 
-  /** A new street: he pops (squashes and springs back), with stars in his eyes. */
-  pop(): void {
-    this.popAt = performance.now();
+  /** A new street lit: he stretches up and glows, his eyes happy. */
+  claim(): void {
+    this.claimAt = performance.now();
   }
 
-  /** He names a landmark he spotted: hearts in his eyes. */
-  spot(): void {
-    this.spotAt = performance.now();
-  }
-
-  /** You tapped him: his eyes spin. */
+  /** You tapped him: he squashes and wobbles, dizzy. Nothing lights. */
   tap(): void {
     this.tapAt = performance.now();
-  }
-
-  /** A finger (or the mouse) at this screen point, CSS px: he looks at it while it is near. */
-  lookAt(p: { x: number; y: number }): void {
-    this.finger = { x: p.x, y: p.y, at: performance.now() };
   }
 
   /** Is this screen point (CSS px) on him, give or take a fingertip? */
@@ -191,60 +102,58 @@ export class PuckLayer implements CustomLayerInterface {
     const s = this.state;
     if (!s || !this.map) return false;
     const t = this.map.project([s.lon, s.lat]);
-    const dx = p.x - t.x - this.shift, dy = p.y - t.y;
-    return Math.abs(dx) < W / 2 + 8 && dy > -OY - 8 && dy < 10;
+    const dx = p.x - t.x, dy = p.y - t.y;
+    return Math.abs(dx) < 22 && dy > -52 && dy < 10;
   }
 
-  /** Is he in motion that needs every frame drawn (a pop, spinning eyes)? */
+  /** Is he in a moment that needs every frame drawn (a new street, a tap)? */
   animating(now: number): boolean {
-    return (now - this.popAt < POP_MS || now - this.tapAt < TAP_S * 1000) && !this.calm.matches;
+    return (now - this.claimAt < CLAIM_S * 1000 || now - this.tapAt < TAP_S * 1000) && !this.calm.matches;
   }
 
-  /** The moment he is in: the latest of a tap, a new street or a place, else coloring or standing still. */
-  private moment(now: number, s: PuckState, map: MlMap): Moment {
-    const fy = faceY(s.wear);
-    let look: Moment['look'] = null;
-    if (this.finger && now - this.finger.at < LOOK_MS) {
-      const t = map.project([s.lon, s.lat]);
-      const dx = this.finger.x - t.x - this.shift, dy = this.finger.y - t.y + (96 - fy) * UNIT;
-      const l = Math.hypot(dx, dy) || 1, m = Math.min(1, l / 12);
-      if (l < LOOK_PX) look = { x: (dx / l) * m, y: (dy / l) * m * 0.8 };
+  /** The latest of a tap or a new street, else walking, standing still or asleep; and since when (ms). */
+  private moment(now: number): [Feeling, number] {
+    if (now - this.tapAt < TAP_S * 1000) return ['tap', this.tapAt];
+    if (now - this.claimAt < CLAIM_S * 1000) return ['claim', this.claimAt];
+    if (now - this.walkedAt < WALKED_MS) return ['walk', this.walkedAt];
+    const since = Math.max(this.walkedAt + WALKED_MS, this.shownAt, this.tapAt + TAP_S * 1000);
+    return now - since > SLEEP_S * 1000 ? ['sleep', since + SLEEP_S * 1000] : ['still', since];
+  }
+
+  /** Draws him on his canvas at `scale` device px per CSS px. */
+  private paint(s: PuckState, now: number, bearing: number, scale: number): void {
+    const dt = Math.min(0.1, Math.max(0, (now - this.lastT) / 1000));
+    this.lastT = now;
+    // He faces left or right, the way he goes on screen, and holds it while that is unclear.
+    if (s.heading !== null) {
+      const x = Math.sin((s.heading - bearing) * DEG);
+      if (x > 0.25) this.facing = 1;
+      else if (x < -0.25) this.facing = -1;
     }
-    const base = { now: now / 1000, fy, sx: this.shift / STROKE_PX, look, calm: this.calm.matches };
-    const at = (kind: Moment['kind'], since: number): Moment => ({ ...base, kind, t: (now - since) / 1000 });
-    if (now - this.tapAt < TAP_S * 1000) return at('tap', this.tapAt);
-    if (this.popAt >= this.spotAt && now - this.popAt < CLAIM_S * 1000) return at('claim', this.popAt);
-    if (this.spotAt > this.popAt && now - this.spotAt < SPOT_S * 1000) return at('spot', this.spotAt);
-    if (now - this.walkedAt < WALKED_MS) return at('color', this.walkedAt);
-    return at('still', Math.max(this.walkedAt + WALKED_MS, this.shownAt, this.tapAt));
-  }
+    const [kind, since] = this.moment(now);
+    const calm = this.calm.matches;
+    let pose = poseAt(kind, (now - since) / 1000, now / 1000, calm);
+    if (kind !== this.kind) {
+      this.from = this.kind ? this.last : null;
+      this.fromAt = now;
+      this.kind = kind;
+    }
+    if (this.from) pose = mixPose(this.from, pose, (now - this.fromAt) / 1000 / MIX_S);
+    this.last = pose;
+    this.sway += dt * pose.hemSpeed;
 
-  /** His arms, body and face for this moment, drawn again only when they change. */
-  private pose(now: number): void {
-    const s = this.state, body = this.body, map = this.map;
-    if (!s || !body || !map) return;
-    const { arms, face, asleep } = poseAt(this.moment(now, s, map));
-    this.asleep = asleep;
-    const key = marksSVG(arms) + marksSVG(face);
-    if (key === this.posed && this.img) return;
-    this.posed = key;
-    const img = (this.img ??= document.createElement('canvas'));
-    if (img.width !== body.width || img.height !== body.height) {
-      img.width = body.width;
-      img.height = body.height;
+    const img = this.img, w = Math.ceil((RIGHT - LEFT) * scale), h = Math.ceil((BOTTOM - TOP) * scale);
+    if (img.width !== w || img.height !== h) {
+      img.width = w;
+      img.height = h;
     }
     const c = img.getContext('2d');
     if (!c) return;
-    const k = UNIT * this.bodyScale, top = ((H - W / 0.6) / 2) * this.bodyScale;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, img.width, img.height);
-    c.setTransform(k, 0, 0, k, 0, top);
-    drawMarks(c, arms);
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(body, 0, 0);
-    c.setTransform(k, 0, 0, k, 0, top);
-    drawMarks(c, face);
-    this.fresh = true;
+    c.clearRect(0, 0, w, h);
+    // His foot (32, 63) on you; facing left, his box is mirrored about it.
+    c.setTransform(K * scale * this.facing, 0, 0, K * scale, (-LEFT - 32 * K * this.facing) * scale, (-TOP - 63 * K) * scale);
+    drawGhost(c, pose, calm ? 0 : Math.sin(this.sway), this.ink);
   }
 
   onAdd(map: MlMap): void {
@@ -263,31 +172,7 @@ export class PuckLayer implements CustomLayerInterface {
     this.prog = null;
     this.vao = null;
     this.tex = null;
-    this.fresh = !!this.img;
   };
-
-  /** Rasterizes his body at the canvas' device scale; the old one stays up until this one is ready. */
-  private async draw(key: string, wear: number, c: Pencil, s: number): Promise<void> {
-    const img = new Image();
-    // The viewBox fits the box's width; the box is a little taller, so it sits centred, as in the design.
-    const fit = W / 0.6;
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mrDocument(wear, c, W * s, fit * s));
-    try {
-      await img.decode();
-    } catch {
-      return;
-    }
-    if (key !== this.want) return;
-    const cv = document.createElement('canvas');
-    cv.width = Math.ceil(W * s);
-    cv.height = Math.ceil(H * s);
-    cv.getContext('2d')?.drawImage(img, 0, ((H - fit) / 2) * s, W * s, fit * s);
-    this.body = cv;
-    this.bodyScale = s;
-    this.box = [cv.width / s, cv.height / s];
-    this.posed = '';
-    this.map?.triggerRepaint();
-  }
 
   /** GL objects are made here: MapLibre resets its own GL state cache right after an offscreen pass. */
   prerender(gl: WebGL2RenderingContext): void {
@@ -299,12 +184,11 @@ export class PuckLayer implements CustomLayerInterface {
         this.vao = gl.createVertexArray();
         gl.bindVertexArray(this.vao);
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(0);
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
         gl.bindVertexArray(null);
         this.tex = null;
-        this.fresh = !!this.img;
         this.gl = gl;
       } catch (e) {
         console.error('Mr Sparkles: walker layer disabled', e);
@@ -312,57 +196,29 @@ export class PuckLayer implements CustomLayerInterface {
         return;
       }
     }
-    this.pose(performance.now());
-    if (this.fresh && this.img) {
-      this.tex ??= gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, this.tex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.img);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      this.fresh = false;
-    }
+    const s = this.state, map = this.map;
+    if (!s || !map) return;
+    this.paint(s, performance.now(), map.getBearing(), map.getPixelRatio());
+    this.tex ??= gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   }
 
   render(gl: WebGL2RenderingContext, opts: CustomRenderMethodInput): void {
     const s = this.state;
     const map = this.map;
-    if (!s || !map || !this.prog || this.gl !== gl || gl.isContextLost()) return;
-    const scale = map.getPixelRatio();
-    const k = Math.min(this.pencils.length - 1, Math.max(0, s.tone | 0));
-    const key = `${s.wear} ${k} ${scale}`;
-    if (key !== this.want) {
-      this.want = key;
-      void this.draw(key, s.wear, this.pencils[k], scale);
-    }
-    if (!this.tex) return;
-
-    const now = performance.now();
-    const dt = Math.min(0.1, Math.max(0, (now - this.lastT) / 1000));
-    this.lastT = now;
-    const bearing = map.getBearing();
-    // He leans 15° toward where he goes on screen, eased.
-    if (s.heading !== null) this.leanTo = 15 * Math.sin((s.heading - bearing) * DEG);
-    this.lean = this.snap ? this.leanTo : this.lean + (this.leanTo - this.lean) * (1 - Math.exp(-dt * 6));
-    // Walking, he colors in (strokeAt), eased in and out.
-    const strokeTo = now - this.walkedAt < WALKED_MS && !this.calm.matches ? 1 : 0;
-    this.stroke = this.snap ? strokeTo : this.stroke + (strokeTo - this.stroke) * (1 - Math.exp(-dt * 10));
-    this.snap = false;
-    const [x, a] = strokeAt(now);
-    const shift = (this.shift = this.stroke * x);
-    const tilt = this.stroke * a;
-    // The pop: scale(1.3, .78) back to none over 0.45 s.
-    const p = (now - this.popAt) / POP_MS;
-    const e = p < 1 && !this.calm.matches ? popEase(Math.max(0, p)) : 1;
-    const turn = -(this.lean + tilt) * DEG;
-
+    if (!s || !map || !this.prog || !this.tex || this.gl !== gl || gl.isContextLost()) return;
     const ws = 512 * 2 ** map.getZoom();
     // One unit = one CSS pixel, centred on you.
     const m = localMatrix(opts.modelViewProjectionMatrix, ws, mercX(s.lon), mercY(s.lat), ws);
+    const b = map.getBearing() * DEG;
     const u = this.prog.u;
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.STENCIL_TEST);
@@ -375,12 +231,7 @@ export class PuckLayer implements CustomLayerInterface {
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.uniform1i(u.u_tex, 0);
     gl.uniformMatrix4fv(u.u_matrix, false, new Float32Array(m));
-    gl.uniform2f(u.u_view, Math.cos(-bearing * DEG), Math.sin(-bearing * DEG));
-    gl.uniform2f(u.u_turn, Math.cos(turn), Math.sin(turn));
-    gl.uniform1f(u.u_shift, shift);
-    gl.uniform2f(u.u_pop, 1.3 - 0.3 * e, 0.78 + 0.22 * e);
-    gl.uniform2f(u.u_box, this.box[0], this.box[1]);
-    gl.uniform1f(u.u_scale, scale);
+    gl.uniform2f(u.u_view, Math.cos(b), Math.sin(b));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
   }

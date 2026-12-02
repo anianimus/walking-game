@@ -1,270 +1,163 @@
-// Draws the app icons with no dependencies: `node scripts/make-icons.mjs` (Node 22.18 or later,
-// which runs src/ui/art.ts as it is).
-// The icon is a corner of the cover's scene (docs/design/coloring-book/prototype.html, sceneSVG):
-// Mr Sparkles in his cerulean crayon on the yellow cover, coloring in the street behind him. It is
-// one SVG: written as is for the favicon, and rasterized here for the home screen and the iPhone.
+// Generates the app icons with no dependencies: `node scripts/make-icons.mjs`.
+// The Mr Sparkles mark in the Moon lantern look (ADR 0019): the ghost light (src/ui/ghost.ts) on a
+// night street, the stretch he walked lit behind him as a lilac thread, the street ahead dim, and
+// his milky beam lighting it. One set of shapes draws both the bookmark SVG and the PNGs.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-import { mrInner } from '../src/ui/art.ts';
 
-const COVER = '#ffd23f', PAPER = '#fffefb', WAX = '#1fa2e8', PRESS = '#0b6eaa';
+const NIGHT = [21, 21, 46];
+const DIM = [44, 44, 82];
+const LILAC = [214, 208, 255];
+const PALE = [237, 234, 255];
+const BEAM = [216, 212, 255];
+const MOON = [239, 234, 255];
+const BODY = [230, 226, 255];
+const EYE = [36, 36, 76];
 
-/** The design's seeded random numbers (rng in the prototype). */
-function rng(seed) {
-  let s = Math.imul((seed | 0) + 1, 2654435761) >>> 0 || 1;
-  return () => {
-    s ^= s << 13;
-    s >>>= 0;
-    s ^= s >>> 17;
-    s ^= s << 5;
-    s >>>= 0;
-    return s / 4294967296;
-  };
+// Geometry in the 96-unit icon box.
+const STREET = [[4, 88], [92, 62]];
+const CROSS = [[88, 2], [78, 94]];
+/** His foot stands on the street; his 64-unit ghost box is drawn at S icon units a unit. */
+const FOOT = [46.7, 75.4];
+const S = 1.35;
+const LIT_END = FOOT;
+const APEX = [58, 52];
+const BEAM_DEG = 12, BEAM_HALF = 27, BEAM_LEN = 46;
+
+// Mr Sparkles as ghost.ts draws him walking, with no sway: his body outline, eyes and smile.
+const HEM = 'M20 34A12 12 0 0 1 44 34L44 45Q44 51 39 55Q36 51 33 51Q31 55 28 57Q26 51 24 51Q21 54 18 58Q20 51 20 45Z';
+const EYES = [[34.7, 36], [40.1, 36]];
+const EYE_R = [1.55, 2.15];
+const SMILE = [[36.3, 40.3], [37.4, 41.4], [38.5, 40.3]];
+
+/** The hem path as a polygon, in his 64-unit box. */
+function hemPolygon() {
+  const pts = [];
+  for (let i = 0; i <= 24; i++) {
+    const a = Math.PI + (Math.PI * i) / 24;
+    pts.push([32 + 12 * Math.cos(a), 34 + 12 * Math.sin(a)]);
+  }
+  pts.push([44, 45]);
+  const quads = [[[44, 51], [39, 55]], [[36, 51], [33, 51]], [[31, 55], [28, 57]], [[26, 51], [24, 51]], [[21, 54], [18, 58]], [[20, 51], [20, 45]]];
+  for (const [c, e] of quads) {
+    const s = pts[pts.length - 1];
+    for (let i = 1; i <= 12; i++) {
+      const t = i / 12, u = 1 - t;
+      pts.push([u * u * s[0] + 2 * u * t * c[0] + t * t * e[0], u * u * s[1] + 2 * u * t * c[1] + t * t * e[1]]);
+    }
+  }
+  return pts;
+}
+const BODY_PTS = hemPolygon();
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const over = (dst, src, a) => dst.map((v, i) => lerp(v, src[i], clamp(a)));
+const smooth = (a, b, x) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+function segDist(px, py, [ax, ay], [bx, by]) {
+  const dx = bx - ax, dy = by - ay;
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy));
+  return Math.hypot(ax + t * dx - px, ay + t * dy - py);
 }
 
-// The cover's street, scribbled in wax up to where his tip is.
-const zr = rng(5);
-let zig = '';
-for (let x = 1, y = 196; x <= 194; x += 3.1) {
-  y = y < 203 ? 210.5 - zr() * 1.5 : 195.6 + zr() * 1.5;
-  zig += `${x.toFixed(1)},${y.toFixed(1)} `;
+function inside(px, py, pts) {
+  let r = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) r = !r;
+  }
+  return r;
 }
-// The square of the scene the icon shows, in the scene's units.
-const X = 150, Y = 110, S = 112;
-// An ink edge of the street, wobbling a little, as the cover's #wobble filter makes it. It
-// stays within the stroke's half width (1.1), so it always covers the edge of the paper.
-const edge = (y, k) => Array.from({ length: S + 1 }, (_, j) => `${X + j},${(y + 0.3 * Math.sin((X + j) / 5.3 + k) + 0.15 * Math.sin((X + j) / 2.6 + 2 * k)).toFixed(2)}`).join(' ');
-const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X} ${Y} ${S} ${S}">
-<defs>
-<filter id="wax" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
-<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>
-<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -7 0 0 0 4.9" result="m"/>
-<feComposite in="SourceGraphic" in2="m" operator="in"/>
-</filter>
-<clipPath id="r"><rect x="${X}" y="${Y}" width="${S}" height="${S}" rx="${S * 0.23}"/></clipPath>
-</defs>
-<g clip-path="url(#r)">
-<rect x="${X}" y="${Y}" width="${S}" height="${S}" fill="${COVER}"/>
-<rect x="${X}" y="194" width="${S}" height="18" fill="${PAPER}"/>
-<g filter="url(#wax)"><rect x="0" y="196" width="194" height="14" fill="${WAX}" fill-opacity=".4"/><polyline points="${zig.trim()}" fill="none" stroke="${WAX}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></g>
-<g fill="none" stroke="#000" stroke-width="2.2" stroke-linejoin="round"><polyline points="${edge(194, 0)}"/><polyline points="${edge(212, 2)}"/></g>
-<ellipse cx="201" cy="205" rx="13" ry="3.2" fill="#000" opacity=".14"/>
-<g transform="rotate(8 200 204) translate(168 ${101 + 1 / 6}) scale(${64 / 60})">${mrInner(1, false, false).replaceAll('var(--wax)', WAX).replaceAll('var(--press)', PRESS)}</g>
-</g>
+
+function edgeDist(px, py, pts) {
+  let d = Infinity;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) d = Math.min(d, segDist(px, py, pts[j], pts[i]));
+  return d;
+}
+
+/** The colour at a point of the icon box, before anti-aliasing. */
+function icon(x, y) {
+  let c = NIGHT;
+  // Moonlight around him.
+  const g = Math.hypot(x - APEX[0] + 6, y - APEX[1]) / 46;
+  c = over(c, MOON, 0.13 * (1 - smooth(0, 1, g)));
+  // The streets: the crossing and the one ahead dim, the stretch he walked a thread of lilac.
+  if (segDist(x, y, ...CROSS) <= 2.2) c = DIM;
+  if (segDist(x, y, ...STREET) <= 2.2) c = DIM;
+  const d = segDist(x, y, STREET[0], LIT_END);
+  c = over(c, LILAC, 0.22 * (1 - smooth(0, 6, d)) + 0.3 * (1 - smooth(0, 2.6, d)));
+  c = over(c, PALE, 1 - smooth(0.9, 1.5, d));
+  // His beam, milky in the middle, fading towards its reach.
+  const vx = x - APEX[0], vy = y - APEX[1], r = Math.hypot(vx, vy);
+  if (r > 0) {
+    const a = (BEAM_DEG * Math.PI) / 180;
+    const cos = (vx * Math.cos(a) + vy * Math.sin(a)) / r;
+    const side = smooth(Math.cos((BEAM_HALF * Math.PI) / 180), Math.cos((BEAM_HALF * 0.45 * Math.PI) / 180), cos);
+    const reach = 1 - smooth(BEAM_LEN * 0.2, BEAM_LEN, r);
+    c = over(c, BEAM, side * reach * (0.42 + 0.18 * side));
+  }
+  // His shadow on the street.
+  const sh = ((x - FOOT[0]) / (9 * S)) ** 2 + ((y - FOOT[1]) / (1.6 * S)) ** 2;
+  if (sh <= 1) c = over(c, [5, 5, 15], 0.55);
+  // Him: the body with its 2.6-unit outline in the same colour, then his face.
+  const gx = (x - FOOT[0]) / S + 32, gy = (y - FOOT[1]) / S + 63;
+  if (gx > 15 && gx < 48 && gy > 19 && gy < 61) {
+    if (inside(gx, gy, BODY_PTS) || edgeDist(gx, gy, BODY_PTS) <= 1.3) c = BODY;
+    for (const [ex, ey] of EYES) if (((gx - ex) / EYE_R[0]) ** 2 + ((gy - ey) / EYE_R[1]) ** 2 <= 1) c = EYE;
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10, u = 1 - t;
+      const sx = u * u * SMILE[0][0] + 2 * u * t * SMILE[1][0] + t * t * SMILE[2][0];
+      const sy = u * u * SMILE[0][1] + 2 * u * t * SMILE[1][1] + t * t * SMILE[2][1];
+      if (Math.hypot(gx - sx, gy - sy) <= 0.5) c = EYE;
+    }
+  }
+  return c;
+}
+
+const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+const pt = (p) => p.map((v) => +v.toFixed(2)).join(' ');
+
+/** The same shapes as SVG, for the bookmark icon. */
+function svg() {
+  const a = (BEAM_DEG * Math.PI) / 180, h = (BEAM_HALF * Math.PI) / 180;
+  const end = (k) => [APEX[0] + BEAM_LEN * Math.cos(a + k * h), APEX[1] + BEAM_LEN * Math.sin(a + k * h)];
+  const far = [APEX[0] + BEAM_LEN * Math.cos(a), APEX[1] + BEAM_LEN * Math.sin(a)];
+  const t = `translate(${pt(FOOT)}) scale(${S}) translate(-32 -63)`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <radialGradient id="m" cx="${APEX[0] - 6}" cy="${APEX[1]}" r="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="${hex(MOON)}" stop-opacity=".13"/>
+      <stop offset="1" stop-color="${hex(MOON)}" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="b" x1="${pt(APEX).replace(' ', '" y1="')}" x2="${pt(far).replace(' ', '" y2="')}" gradientUnits="userSpaceOnUse">
+      <stop offset=".2" stop-color="${hex(BEAM)}" stop-opacity=".5"/>
+      <stop offset="1" stop-color="${hex(BEAM)}" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="f" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="2.4"/></filter>
+    <clipPath id="r"><rect width="96" height="96" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="96" height="96" fill="${hex(NIGHT)}"/>
+    <rect width="96" height="96" fill="url(#m)"/>
+    <path d="M${pt(CROSS[0])} ${pt(CROSS[1])}M${pt(STREET[0])} ${pt(STREET[1])}" stroke="${hex(DIM)}" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M${pt(STREET[0])} ${pt(LIT_END)}" stroke="${hex(LILAC)}" stroke-opacity=".3" stroke-width="7" stroke-linecap="round"/>
+    <path d="M${pt(STREET[0])} ${pt(LIT_END)}" stroke="${hex(PALE)}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M${pt(APEX)} ${pt(end(-1))}A${BEAM_LEN} ${BEAM_LEN} 0 0 1 ${pt(end(1))}Z" fill="url(#b)" filter="url(#f)"/>
+    <ellipse cx="${FOOT[0]}" cy="${FOOT[1]}" rx="${+(9 * S).toFixed(2)}" ry="${+(1.6 * S).toFixed(2)}" fill="#05050f" fill-opacity=".55"/>
+    <g transform="${t}">
+      <path d="${HEM}" fill="${hex(BODY)}" stroke="${hex(BODY)}" stroke-width="2.6" stroke-linejoin="round"/>
+      <g fill="${hex(EYE)}">${EYES.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="${EYE_R[0]}" ry="${EYE_R[1]}"/>`).join('')}</g>
+      <path d="M${pt(SMILE[0])}Q${pt(SMILE[1])} ${pt(SMILE[2])}" fill="none" stroke="${hex(EYE)}" stroke-width="1" stroke-linecap="round"/>
+    </g>
+  </g>
 </svg>
 `;
-
-// ---------------------------------------------------------------- a small SVG rasterizer
-// It paints the icon above the way a browser does, and knows only what the icon uses: <rect>,
-// <circle>, <ellipse>, <polyline> and <path> (M L H V Q Z), <g> with fill, stroke, stroke-width,
-// fill-opacity and transform, `opacity` on a shape, and filter="url(#wax)" as the paper's tooth.
-// Strokes have round joins and caps. It ignores <defs> and clip-path: iOS rounds the icon itself.
-// ponytail: only that subset; a new element, path command or attribute in the icon is drawn wrong
-// or not at all until it is added here. Check a change against Chrome's render of icon.svg.
-
-/** The paper's tooth, as makeTooth in src/map/fog/fogLayer.ts: how much wax each texel takes. */
-function makeTooth(n) {
-  const r = rng(7);
-  const lattice = (p) => Float32Array.from({ length: p * p }, r);
-  const l1 = lattice(64), l2 = lattice(128), l3 = lattice(32);
-  const at = (l, p, x, y) => {
-    const fx = (x * p) / n, fy = (y * p) / n, ix = Math.floor(fx), iy = Math.floor(fy);
-    const tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
-    const x0 = ix % p, y0 = iy % p, x1 = (x0 + 1) % p, y1 = (y0 + 1) % p;
-    const a = l[y0 * p + x0] + (l[y0 * p + x1] - l[y0 * p + x0]) * sx;
-    const b = l[y1 * p + x0] + (l[y1 * p + x1] - l[y1 * p + x0]) * sx;
-    return a + (b - a) * sy;
-  };
-  const out = new Float32Array(n * n);
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const v = 0.5 * at(l1, 64, x, y) + 0.32 * at(l2, 128, x, y) + 0.18 * r();
-      const wax = v > 0.64 ? 0 : v > 0.58 ? (0.64 - v) / 0.06 : 1;
-      out[y * n + x] = wax * (0.8 + 0.2 * at(l3, 32, x, y));
-    }
-  }
-  return out;
-}
-const TN = 256, TOOTH = makeTooth(TN);
-/** The tooth at a pixel, bilinear, `texel` pixels per texel. */
-function tooth(x, y, texel) {
-  const fx = x / texel - 0.5, fy = y / texel - 0.5, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
-  const t = (i, j) => TOOTH[(((iy + j) % TN) + TN) % TN * TN + ((((ix + i) % TN) + TN) % TN)];
-  return (t(0, 0) * (1 - tx) + t(1, 0) * tx) * (1 - ty) + (t(0, 1) * (1 - tx) + t(1, 1) * tx) * ty;
 }
 
-const nums = (s) => (s.match(/-?(?:\d*\.\d+|\d+\.?)/g) ?? []).map(Number);
-const mul = (m, n) => [
-  m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
-  m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
-  m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
-];
-function transform(m, s) {
-  for (const [, f, args] of s.matchAll(/(\w+)\(([^)]*)\)/g)) {
-    const [a, b, c] = nums(args);
-    if (f === 'translate') m = mul(m, [1, 0, 0, 1, a, b ?? 0]);
-    else if (f === 'scale') m = mul(m, [a, 0, 0, b ?? a, 0, 0]);
-    else if (f === 'rotate') {
-      const co = Math.cos((a * Math.PI) / 180), si = Math.sin((a * Math.PI) / 180);
-      m = mul(mul(mul(m, [1, 0, 0, 1, b ?? 0, c ?? 0]), [co, si, -si, co, 0, 0]), [1, 0, 0, 1, -(b ?? 0), -(c ?? 0)]);
-    }
-  }
-  return m;
-}
-
-/** A path's subpaths as points, with its curves cut into lines. */
-function pathPoints(d) {
-  const tok = d.match(/[MLHVQZ]|-?(?:\d*\.\d+|\d+\.?)/gi);
-  const subs = [];
-  let cur, cmd, x = 0, y = 0, i = 0;
-  const n = () => +tok[i++];
-  while (i < tok.length) {
-    if (/[a-z]/i.test(tok[i])) cmd = tok[i++];
-    const C = cmd.toUpperCase(), ox = cmd === C ? 0 : x, oy = cmd === C ? 0 : y;
-    if (C === 'M') {
-      x = ox + n(); y = oy + n();
-      subs.push((cur = { pts: [[x, y]], closed: false }));
-      cmd = cmd === C ? 'L' : 'l';
-    } else if (C === 'L') { x = ox + n(); y = oy + n(); cur.pts.push([x, y]); }
-    else if (C === 'H') { x = ox + n(); cur.pts.push([x, y]); }
-    else if (C === 'V') { y = oy + n(); cur.pts.push([x, y]); }
-    else if (C === 'Q') {
-      const cx = ox + n(), cy = oy + n(), ex = ox + n(), ey = oy + n();
-      for (let k = 1; k <= 24; k++) {
-        const t = k / 24, u = 1 - t;
-        cur.pts.push([u * u * x + 2 * u * t * cx + t * t * ex, u * u * y + 2 * u * t * cy + t * t * ey]);
-      }
-      x = ex; y = ey;
-    } else if (C === 'Z') { cur.closed = true; [x, y] = cur.pts[0]; }
-  }
-  return subs;
-}
-const ring = (cx, cy, rx, ry, k = 96) => Array.from({ length: k }, (_, j) => [cx + rx * Math.cos((2 * Math.PI * j) / k), cy + ry * Math.sin((2 * Math.PI * j) / k)]);
-function shapePoints(tag, a) {
-  const v = (k) => +(a[k] ?? 0);
-  if (tag === 'rect') return [{ pts: [[v('x'), v('y')], [v('x') + v('width'), v('y')], [v('x') + v('width'), v('y') + v('height')], [v('x'), v('y') + v('height')]], closed: true }];
-  if (tag === 'circle') return [{ pts: ring(v('cx'), v('cy'), v('r'), v('r')), closed: true }];
-  if (tag === 'ellipse') return [{ pts: ring(v('cx'), v('cy'), v('rx'), v('ry')), closed: true }];
-  if (tag === 'polyline') {
-    const p = nums(a.points);
-    return [{ pts: Array.from({ length: p.length / 2 }, (_, j) => [p[2 * j], p[2 * j + 1]]), closed: false }];
-  }
-  return pathPoints(a.d);
-}
-
-/** A stroke with round joins and caps: a disc at every point and a band along every segment. */
-function strokePolys(subs, h) {
-  const polys = [];
-  for (const { pts, closed } of subs) {
-    const k = Math.max(16, Math.ceil(h * 3));
-    for (const [x, y] of pts) polys.push(ring(x, y, h, h, k));
-    for (let j = 0; j < pts.length - (closed ? 0 : 1); j++) {
-      const [x0, y0] = pts[j], [x1, y1] = pts[(j + 1) % pts.length], len = Math.hypot(x1 - x0, y1 - y0);
-      if (!len) continue;
-      const nx = (-(y1 - y0) / len) * h, ny = ((x1 - x0) / len) * h;
-      polys.push([[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]]);
-    }
-  }
-  // All the same way round, so that the nonzero rule fills their union.
-  for (const p of polys) if (p.reduce((s, [x, y], j) => s + x * p[(j + 1) % p.length][1] - p[(j + 1) % p.length][0] * y, 0) < 0) p.reverse();
-  return polys;
-}
-
-/** Fills polygons by the nonzero rule into a premultiplied RGBA buffer: 5 rows of samples per pixel, exact across. */
-function fill(buf, size, polys, rgb, alpha) {
-  const SS = 5, rows = new Array(size * SS);
-  for (const p of polys) {
-    for (let j = 0; j < p.length; j++) {
-      const [x0, y0] = p[j], [x1, y1] = p[(j + 1) % p.length];
-      if (y0 === y1) continue;
-      const lo = Math.max(0, Math.ceil(Math.min(y0, y1) * SS - 0.5)), hi = Math.min(size * SS, Math.ceil(Math.max(y0, y1) * SS - 0.5));
-      for (let s = lo; s < hi; s++) (rows[s] ??= []).push([x0 + ((x1 - x0) * ((s + 0.5) / SS - y0)) / (y1 - y0), y1 > y0 ? 1 : -1]);
-    }
-  }
-  const cov = new Float32Array(size + 1);
-  for (let py = 0; py < size; py++) {
-    cov.fill(0);
-    let any = false;
-    for (let s = py * SS; s < (py + 1) * SS; s++) {
-      const xs = rows[s];
-      if (!xs) continue;
-      any = true;
-      xs.sort((a, b) => a[0] - b[0]);
-      for (let k = 0, w = 0; k < xs.length - 1; k++) {
-        if (!(w += xs[k][1])) continue;
-        const a = Math.max(0, xs[k][0]), b = Math.min(size, xs[k + 1][0]);
-        if (b <= a) continue;
-        const ia = Math.floor(a), ib = Math.floor(b);
-        if (ia === ib) cov[ia] += (b - a) / SS;
-        else {
-          cov[ia] += (ia + 1 - a) / SS;
-          for (let x = ia + 1; x < ib; x++) cov[x] += 1 / SS;
-          cov[ib] += (b - ib) / SS;
-        }
-      }
-    }
-    if (!any) continue;
-    for (let x = 0; x < size; x++) {
-      const c = Math.min(1, cov[x]) * alpha;
-      if (c <= 0) continue;
-      const i = (py * size + x) * 4;
-      for (let ch = 0; ch < 3; ch++) buf[i + ch] = rgb[ch] * c + buf[i + ch] * (1 - c);
-      buf[i + 3] = c + buf[i + 3] * (1 - c);
-    }
-  }
-}
-
-const color = (s) => (s.length === 4 ? [...s.slice(1)].map((h) => parseInt(h + h, 16)) : [1, 3, 5].map((j) => parseInt(s.slice(j, j + 2), 16)));
-const INHERITED = ['fill', 'stroke', 'stroke-width', 'fill-opacity'];
-
-/** The icon as opaque RGB, `size` pixels square. */
-function raster(svg, size) {
-  const [vx, vy, vw] = nums(svg.match(/viewBox="([^"]*)"/)[1]);
-  const top = { fill: '#000', stroke: 'none', 'stroke-width': '1', 'fill-opacity': '1', m: [size / vw, 0, 0, size / vw, (-vx * size) / vw, (-vy * size) / vw] };
-  const stack = [top], layers = [new Float32Array(size * size * 4)];
-  let skip = 0;
-  for (const [, close, tag, attrs, self] of svg.matchAll(/<(\/?)(\w+)([^>]*?)(\/?)>/g)) {
-    if (close) {
-      if (skip) skip -= tag === 'defs';
-      else if (tag === 'g' && stack.pop().wax) {
-        // The wax takes where the paper's tooth lets it, as fine as the cover's #wax filter.
-        const layer = layers.pop(), under = layers.at(-1);
-        for (let p = 0; p < size * size; p++) {
-          const t = tooth(p % size, Math.floor(p / size), size / vw / 4), i = p * 4, a = layer[i + 3] * t;
-          for (let ch = 0; ch < 3; ch++) under[i + ch] = layer[i + ch] * t + under[i + ch] * (1 - a);
-          under[i + 3] = a + under[i + 3] * (1 - a);
-        }
-      }
-      continue;
-    }
-    if (skip || tag === 'defs') { skip += tag === 'defs' && !self; continue; }
-    if (tag === 'svg') continue;
-    const a = Object.fromEntries([...attrs.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v]));
-    for (const decl of (a.style ?? '').split(';')) {
-      const [k, v] = decl.split(':').map((t) => t.trim());
-      if (k) a[k] = v;
-    }
-    const st = { ...stack.at(-1) };
-    for (const k of INHERITED) if (a[k] !== undefined) st[k] = a[k];
-    if (a.transform) st.m = transform(st.m, a.transform);
-    if (tag === 'g') {
-      st.wax = a.filter === 'url(#wax)';
-      if (st.wax) layers.push(new Float32Array(size * size * 4));
-      stack.push(st);
-      continue;
-    }
-    const m = st.m, scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
-    const subs = shapePoints(tag, a).map(({ pts, closed }) => ({ pts: pts.map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]), closed }));
-    const op = +(a.opacity ?? 1), buf = layers.at(-1);
-    if (st.fill !== 'none') fill(buf, size, subs.map((s) => s.pts), color(st.fill), op * +st['fill-opacity']);
-    if (st.stroke !== 'none') fill(buf, size, strokePolys(subs, (+st['stroke-width'] * scale) / 2), color(st.stroke), op);
-  }
-  const rgb = Buffer.alloc(size * size * 3);
-  for (let p = 0; p < size * size; p++) for (let ch = 0; ch < 3; ch++) rgb[p * 3 + ch] = Math.round(layers[0][p * 4 + ch]);
-  return rgb;
-}
-
-// ---------------------------------------------------------------- PNG
 const crcTable = new Uint32Array(256).map((_, n) => {
   let c = n;
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -284,10 +177,14 @@ function chunk(type, data) {
   return Buffer.concat([len, td, crc]);
 }
 
-/** An opaque RGB PNG. Rows are Paeth-filtered, so the flat colors compress well. */
-function png(size, raw) {
+/** An opaque RGB PNG. Rows are Paeth-filtered, so the soft gradients compress well. */
+function png(size, pixel) {
   const bpp = 3;
   const stride = size * bpp;
+  const raw = Buffer.alloc(size * stride);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) raw.set(pixel(x, y, size), y * stride + x * bpp);
+  }
   const data = Buffer.alloc(size * (stride + 1));
   for (let y = 0; y < size; y++) {
     const row = y * (stride + 1);
@@ -315,9 +212,24 @@ function png(size, raw) {
   ]);
 }
 
+/** The icon box, full bleed (the phone rounds the corners), sampled 4 × 4 a pixel. */
+function art(px, py, size) {
+  const SS = 4;
+  const acc = [0, 0, 0];
+  for (let j = 0; j < SS; j++) {
+    for (let i = 0; i < SS; i++) {
+      const c = icon(((px + (i + 0.5) / SS) / size) * 96, ((py + (j + 0.5) / SS) / size) * 96);
+      acc[0] += c[0];
+      acc[1] += c[1];
+      acc[2] += c[2];
+    }
+  }
+  return acc.map((s) => Math.round(s / (SS * SS)));
+}
+
 mkdirSync('public/icons', { recursive: true });
-writeFileSync('public/icons/icon.svg', icon);
-writeFileSync('public/icons/apple-touch-icon.png', png(180, raster(icon, 180)));
-// The iPhone app (ios/): the same icon at the one size Xcode needs, with no transparency.
-writeFileSync('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', png(1024, raster(icon, 1024)));
-console.log('icons written to public/icons and ios/App/App/Assets.xcassets');
+writeFileSync('public/icons/icon.svg', svg());
+writeFileSync('public/icons/apple-touch-icon.png', png(180, art));
+// The iPhone app (ios/): the same art as the home-screen icon, at the one size Xcode needs.
+writeFileSync('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', png(1024, art));
+console.log('icons written to public/icons and ios/');

@@ -1,131 +1,194 @@
 /**
- * The look of the app (ADR 0015): a coloring book of the city, black ink on white paper, every street
- * you walk colored in with crayon for good, with its houses and its name. The cover in index.html,
- * which has to paint before any script loads, repeats the type and the crayons it needs inline; keep
- * the two in step.
+ * The Moon lantern look of the map (ADR 0019): an ink-blue city in night fog, every walked street
+ * a thread in one of four soft moon tints, and your milky lilac flashlight. The splash
+ * and HUD read the same palette as CSS custom properties from the inline style in index.html,
+ * which has to paint before any script loads; keep the two in step.
  */
-export interface Pencil {
-  /** How the pencil colors: multiplied over the paper and the ink, so lines stay black. */
-  lay: string;
-  /** The same pencil pressed hard: dark enough for text on paper (at least 4.5:1). */
-  press: string;
-}
-
 export interface Theme {
   font: {
     /**
-     * The hand, a marker: street names, the claim lettering, titles and numbers. Marker Felt on
-     * Apple's devices, Kalam Bold elsewhere (style.ts fontFaces, index.html --hand).
+     * Names of the streets you walked, each in its street's moon tint: Instrument Serif in italic, as on the summary. The first
+     * names are the files the app ships (style.ts fontFaces); the phone's own serifs follow for
+     * scripts those files lack.
      */
-    hand: string[];
-    /** The kid, a chalk hand: everything you read and tap. Chalkboard SE, or Patrick Hand. */
-    kid: string[];
+    walked: string[];
+    /** Moonlit names of the streets you have seen: the same serif, upright. */
+    names: string[];
+    /** Faint district names and landmarks: Instrument Sans. */
+    places: string[];
   };
-  /**
-   * The printed page: every line in ink on paper, no tints (style.ts). The streets' insides are cut
-   * back to paper inside their ink casings, so crossings stay open.
-   */
   map: {
-    paper: string;
-    ink: string;
+    background: string;
+    residential: string;
+    park: string;
+    wood: string;
+    water: string;
+    waterway: string;
+    building: string;
+    buildingEdge: string;
+    roadMinor: string;
+    roadMajor: string;
+    path: string;
+    rail: string;
+    /** Every street, drawn faintly over the fog so you can see where you could go. */
+    ghost: string;
+    ghostRoadOpacity: number;
+    ghostPathOpacity: number;
+    place: string;
+    placeHalo: string;
+    /** Walked street names go most of the way from their street's tint to this. */
+    name: string;
+    nameHalo: string;
+    /** Street names you have seen but not walked: under the fog, in moonlight. */
+    moonName: string;
+    /** Shops, cafés and other landmarks you have seen, labelled over the fog. */
+    landmark: string;
+    landmarkHalo: string;
   };
-  /** Your sight, which the seen memory remembers; and how fast a walked street colors in. */
   fog: {
-    /** A disc around you, and a cone ahead while you move, metres. */
+    color: string;
+    opacity: number;
+    /** Slow drifting mist inside the fog. */
+    mist: string;
+    /** Faint glow along the edge of the cleared corridors. */
+    rim: string;
+    /** Your flashlight's pool of milky moonlight around you. */
+    lamp: string;
+    /** Your beam of sight, lighting the mist ahead of you. */
+    beam: string;
+    /** The wave that runs along a street the moment it unlocks. */
+    flash: string;
+    /**
+     * The four moon tints of walked streets (lilac, periwinkle, rose, mint). Each street keeps one,
+     * by its name (geometry.ts hueOf): a thread of it runs along the street, its houses and its
+     * name take the same tint.
+     */
+    hues: string[];
+    /** Half-width of the clear corridor around a lit street / path, ground metres. */
+    roadM: number;
+    pathM: number;
+    /** Soft clear halo around a lit house, metres. */
+    houseM: number;
+    /** Your lantern: a clear disc around you, and a cone of sight ahead while you move. */
     lanternM: number;
     coneM: number;
     /** Outer half-angle of the cone (where it has faded out) and inner one (full strength). */
     coneHalfDeg: number;
     coneInnerDeg: number;
-    /** Speed at which a street colors in up to you, m/s; from there it keeps your pace. */
+    /**
+     * Light stops at walls. Size of the lantern as a light source (m): the bigger, the softer the
+     * edge of a shadow, which widens with distance behind the wall.
+     */
+    lampRadiusM: number;
+    /** Speed of the unlock wave along a street, m/s. */
     sweepMps: number;
   };
-  /** The box of pencils; a street keeps one for good (pencilOf). */
-  pencils: Pencil[];
-  pencil: {
-    /**
-     * How wide a crayon colors a street in, units (1.495 m in Amsterdam), by its class: the
-     * design's WCLS, as the map prints them (style.ts). Any other street, and a path.
-     */
-    width: Record<string, number>;
-    road: number;
-    path: number;
-    /** Share of walked houses colored with their street's crayon; the others take one of their own. */
-    houseMatch: number;
-  };
-  /** What you have seen, remembered for the landmarks you spot. */
+  /** What you have seen but not walked: it stays moonlit for good. */
   seen: {
+    /** Cool light laid over the seen part of the map. */
+    moon: string;
+    /** Share of the fog a fully seen spot clears, 0..1 (walked streets clear all of it). */
+    clear: number;
+    /** Strength of the moonlight added over a seen spot. */
+    tint: number;
+    /** A house you have seen: dim blue roof and a moonlit outline. */
+    fill: string;
+    edge: string;
+    fillOpacity: number;
+    edgeOpacity: number;
+    /** Light on the walls that face your flashlight right now. */
+    facade: string;
     /**
-     * How far sight is remembered (m): in the cone ahead of you, and all around you. Houses and
+     * How far sight is remembered (m): in the beam ahead of you, and all around you. Houses and
      * landmarks hit by your sight within this reach become seen.
      */
     beamM: number;
     aroundM: number;
   };
+  /** A lit house: dusk blue a tenth of the way to its street's tint, windows most of the way to white. */
+  house: {
+    fill: string;
+    window: string;
+  };
+  /** Mr Sparkles, the ghost light (ghost.ts): his body, his eyes and mouth, his blush, and his light. */
+  puck: {
+    body: string;
+    eye: string;
+    rose: string;
+    moon: string;
+  };
 }
 
-export const paperTheme: Theme = {
+export const nightTheme: Theme = {
   font: {
-    hand: ['Marker Felt', 'Kalam', 'Chalkboard SE', 'Noteworthy', 'Comic Sans MS', 'cursive'],
-    kid: ['Chalkboard SE', 'Chalkboard', 'Patrick Hand', 'Noteworthy', 'Comic Sans MS', 'cursive'],
+    walked: ['Instrument Serif Italic', 'Instrument Serif', 'ui-serif', 'New York', 'Iowan Old Style', 'Georgia', 'Noto Serif', 'serif'],
+    names: ['Instrument Serif', 'ui-serif', 'New York', 'Iowan Old Style', 'Georgia', 'Noto Serif', 'serif'],
+    places: ['Instrument Sans', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
   },
   map: {
-    paper: '#fffefb',
-    ink: '#000000',
+    background: '#15152e',
+    residential: '#17172f',
+    park: '#161a30',
+    wood: '#151a2e',
+    water: '#1b1f42',
+    waterway: '#1d2146',
+    building: '#1d1d3a',
+    buildingEdge: '#26264a',
+    roadMinor: '#28284c',
+    roadMajor: '#323258',
+    path: '#242446',
+    rail: '#222244',
+    ghost: '#b0aaf0',
+    // Fainter than before line of sight: what you have seen now shows the streets for real.
+    ghostRoadOpacity: 0.08,
+    ghostPathOpacity: 0.045,
+    place: '#b1adcf',
+    placeHalo: '#0c0c1d',
+    name: '#faf7ff',
+    nameHalo: '#15152e',
+    moonName: '#b0aae8',
+    landmark: '#efeaff',
+    landmarkHalo: '#0c0c1d',
   },
   fog: {
-    lanternM: 40,
+    color: '#0c0c1d',
+    opacity: 0.92,
+    mist: '#1c1c3c',
+    rim: '#a8a4f0',
+    lamp: '#e6e2ff',
+    beam: '#d8d4ff',
+    flash: '#f6f3ff',
+    hues: ['#d6d0ff', '#b2bcfa', '#f2c6d8', '#bce2e4'],
+    roadM: 17,
+    pathM: 11,
+    houseM: 7,
+    lanternM: 25,
     coneM: 110,
-    coneHalfDeg: 38,
-    coneInnerDeg: 19,
+    coneHalfDeg: 27,
+    coneInnerDeg: 14,
+    lampRadiusM: 1.5,
     sweepMps: 50,
   },
-  pencils: [
-    { lay: '#1fa2e8', press: '#0b6eaa' }, // cerulean
-    { lay: '#ff8a1f', press: '#ad4e00' }, // orange
-    { lay: '#ee3e9e', press: '#c0157a' }, // magenta
-    { lay: '#ffd02e', press: '#836300' }, // sunflower
-    { lay: '#c0763e', press: '#97521e' }, // raw sienna
-    { lay: '#ff5a6e', press: '#c81e42' }, // watermelon
-    { lay: '#8c5cf0', press: '#6c3ed8' }, // violet
-    { lay: '#a6d93a', press: '#4a720b' }, // inchworm
-    { lay: '#13bfb0', press: '#06756b' }, // turquoise
-    { lay: '#be95ff', press: '#7f43e0' }, // lavender
-    { lay: '#ffa27f', press: '#b5470f' }, // peach
-    { lay: '#3557e6', press: '#2c4ad1' }, // royal blue
-    { lay: '#e3256b', press: '#c7185a' }, // razzmatazz
-  ],
-  pencil: {
-    width: {
-      motorway: 7, trunk: 7, primary: 7, secondary: 6.4, tertiary: 5.6, minor: 4.4, service: 3.2,
-      busway: 4.6, track: 3, pedestrian: 3.8,
-    },
-    road: 4.2,
-    path: 2.4,
-    houseMatch: 0.45,
-  },
   seen: {
+    moon: '#a8a4e8',
+    clear: 0.58,
+    tint: 0.09,
+    fill: '#1f1f3c',
+    edge: '#4a4a78',
+    fillOpacity: 0.92,
+    edgeOpacity: 0.85,
+    facade: '#f6f3ff',
     beamM: 88,
     aroundM: 37,
   },
+  house: {
+    fill: '#29284d',
+    window: '#faf7ff',
+  },
+  puck: {
+    body: '#e6e2ff',
+    eye: '#24244c',
+    rose: '#f2c4d6',
+    moon: '#efeaff',
+  },
 };
-
-/** A font stack as CSS, for a 2D canvas. */
-export const cssFont = (stack: string[]) => stack.map((f) => (/^[\w-]+$/.test(f) ? f : `"${f}"`)).join(', ');
-
-/**
- * The pencil a street keeps for good: a hash of its name, or of its way when it has none, so it
- * comes out the same on every walk and every device. FNV-1a, with a basis picked so each street of
- * the demo walk gets a pencil of its own, and no two of like hue follow each other.
- */
-export function pencilOf(key: string, n = paperTheme.pencils.length): number {
-  let h = 0x952002b7;
-  for (let i = 0; i < key.length; i++) {
-    h ^= key.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0) % n;
-}
-
-/** The key pencilOf reads for a street piece. */
-export const pencilKey = (p: { name: string | null; way: string | number }) => p.name ?? `way ${p.way}`;

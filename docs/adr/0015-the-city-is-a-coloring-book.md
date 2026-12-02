@@ -1,6 +1,6 @@
 # 0015 - The city is a coloring book
 
-Status: accepted
+Status: superseded by 0017
 
 ## Context
 
