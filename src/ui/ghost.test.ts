@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLAIM_S, type Feeling, mixPose, poseAt } from './ghost';
+import { CLAIM_S, type Feeling, mixPose, poseAt, WALKERS, type Walker } from './ghost';
 
 const face = (k: Feeling, t = 0.5, calm = false) => JSON.stringify(poseAt(k, t, 1, calm).face);
 
@@ -36,5 +36,14 @@ describe('the ghost light', () => {
     expect(mixPose(a, b, 0.5).dy).toBeCloseTo((a.dy + b.dy) / 2, 5);
     expect(mixPose(a, b, 0.5).face).toBe(b.face);
     expect(mixPose(a, b, 1)).toBe(b);
+  });
+
+  it('gives each walker the same moments, his face where his head is', () => {
+    const ghost = poseAt('walk', 0, 1, true);
+    for (const w of Object.keys(WALKERS) as Walker[]) {
+      const p = poseAt('walk', 0, 1, true, w);
+      expect(p.face.length).toBe(ghost.face.length);
+      expect(p.face[0].d === ghost.face[0].d).toBe(w === 'ghost');
+    }
   });
 });

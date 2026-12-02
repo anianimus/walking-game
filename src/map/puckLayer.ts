@@ -1,6 +1,6 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MlMap } from 'maplibre-gl';
 import type { Theme } from '../theme';
-import { CLAIM_S, drawGhost, type Feeling, type GhostInk, mixPose, poseAt, type Pose, SLEEP_S, TAP_S } from '../ui/ghost';
+import { CLAIM_S, drawWalker, type Feeling, type GhostInk, mixPose, poseAt, type Pose, SLEEP_S, TAP_S, type Walker } from '../ui/ghost';
 import { mercX, mercY } from './fog/geometry';
 import { localMatrix, program, type Program } from './gl';
 
@@ -60,6 +60,8 @@ export class PuckLayer implements CustomLayerInterface {
   private broken = false;
   private state: PuckState | null = null;
   private ink: GhostInk;
+  /** Who walks: the ghost light or the character picked in the settings (ADR 0022). */
+  walker: Walker = 'ghost';
   private calm = matchMedia('(prefers-reduced-motion: reduce)');
   private img = document.createElement('canvas');
   private facing = 1;
@@ -132,7 +134,7 @@ export class PuckLayer implements CustomLayerInterface {
     }
     const [kind, since] = this.moment(now);
     const calm = this.calm.matches;
-    let pose = poseAt(kind, (now - since) / 1000, now / 1000, calm);
+    let pose = poseAt(kind, (now - since) / 1000, now / 1000, calm, this.walker);
     if (kind !== this.kind) {
       this.from = this.kind ? this.last : null;
       this.fromAt = now;
@@ -153,7 +155,7 @@ export class PuckLayer implements CustomLayerInterface {
     c.clearRect(0, 0, w, h);
     // His foot (32, 63) on you; facing left, his box is mirrored about it.
     c.setTransform(K * scale * this.facing, 0, 0, K * scale, (-LEFT - 32 * K * this.facing) * scale, (-TOP - 63 * K) * scale);
-    drawGhost(c, pose, calm ? 0 : Math.sin(this.sway), this.ink);
+    drawWalker(c, this.walker, pose, calm ? 0 : Math.sin(this.sway), this.ink);
   }
 
   onAdd(map: MlMap): void {
