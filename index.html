@@ -192,9 +192,6 @@
         background: linear-gradient(180deg, rgba(21, 21, 46, 0) 0, rgba(21, 21, 46, 0.86) 40px, var(--bg) 64px);
         transition: opacity 0.9s ease;
       }
-      .wl-title { margin: 0; font: italic 400 54px/0.96 var(--serif); color: var(--ink); text-shadow: 0 0 26px rgba(205, 200, 255, 0.2); }
-      .wl-role { margin: 8px 0 0; font: italic 400 19px/1.25 var(--serif); color: var(--silver); }
-      .wl-lead { margin: 14px 0 0; font-size: 17px; line-height: 1.45; color: var(--text); }
 
       /* ---- First open, no map behind yet: Mr Sparkles in the fog (ADR 0012) ----
          He wanders over a fogged picture of the demo city, a drag moves him, and where he has been
@@ -229,7 +226,6 @@
         -webkit-mask: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.55) 34%, transparent 68%);
         mask: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.55) 34%, transparent 68%);
       }
-      .wl-hint { position: absolute; left: 50%; top: calc(38% + 44px); margin: 0; transform: translateX(-50%); white-space: nowrap; font-size: 12.5px; font-weight: 600; color: rgba(220, 216, 255, 0.62); pointer-events: none; transition: opacity 0.6s ease; }
       /* He floats, his hem sways and he blinks; untouched, he swells and two soft rings leave him,
          to say he can be moved. */
       @media (prefers-reduced-motion: no-preference) {
@@ -246,7 +242,6 @@
 
       /* After a walk: the distance, large, and what it added to your map. */
       .wl-sum { display: none; width: 100%; flex-direction: column; align-items: center; text-align: center; }
-      .wl-summary .wl-head, .wl-summary .wl-stats { display: none; }
       .wl-summary .wl-sum { display: flex; }
       .wl-hero { margin: 0; font: 400 96px/0.9 var(--serif); letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; }
       .wl-hero i { margin-left: 8px; font-size: 40px; letter-spacing: 0; color: var(--silver); }
@@ -260,8 +255,6 @@
       .wl-bye { margin: 16px 0 0; font: italic 400 18px/1.3 var(--serif); color: var(--muted); }
       .wl-sum[data-empty] .wl-bye { display: none; }
 
-      .wl-stats { margin: 14px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-      .wl-stats b { color: var(--text); font-weight: 600; }
       .wl-msg { margin: 20px 0 0; padding: 12px 14px; width: 100%; border-radius: 14px; background: rgba(242, 196, 214, 0.08); border: 1px solid rgba(242, 196, 214, 0.3); font-size: 14px; line-height: 1.45; text-align: left; color: #f6dbe6; }
       .wl-msg b { color: var(--ink); font-weight: 600; }
       /* Start: a lantern of solid moonlight. */
@@ -299,17 +292,15 @@
         animation: wl-spin 0.8s linear infinite;
       }
       @keyframes wl-spin { to { transform: rotate(360deg); } }
-      /* One line: what happens to your location, or, wherever the map shows, whose map it is. */
+      /* Wherever the map shows, whose map it is. */
       .wl-fine { margin: 12px 0 0; font-size: 13px; line-height: 1.5; text-align: center; color: var(--muted); }
       .wl-fine a { text-decoration: none; white-space: nowrap; }
       .wl-fine a:hover { text-decoration: underline; }
-      .wl-fine__credit, .wl-has-map .wl-fine__privacy { display: none; }
+      .wl-fine__credit { display: none; }
       .wl-has-map .wl-fine__credit { display: inline; }
       @media (max-height: 660px) {
         .wl-hero { font-size: 84px; }
         .wl-hero i { font-size: 36px; }
-        .wl-title { font-size: 44px; }
-        .wl-lead { font-size: 16px; }
       }
       /* A phone on its side: the essentials, with Start in view and no scrolling. */
       @media (max-height: 500px) {
@@ -320,9 +311,7 @@
         .wl-rule { margin-top: 12px; }
         .wl-label { margin-top: 10px; }
         .wl-names, .wl-names[data-long] { font-size: 24px; }
-        .wl-title { font-size: 36px; }
-        .wl-lead, .wl-bye { display: none; }
-        .wl-stats { margin-top: 14px; }
+        .wl-bye { display: none; }
         .wl-go, .wl-summary .wl-go { margin-top: 16px; height: 52px; }
         .wl-fine { margin-top: 10px; }
       }
@@ -446,15 +435,8 @@
             </g>
           </svg>
         </div>
-        <p class="wl-hint">drag me, I leave the lights on</p>
       </div>
       <div class="wl-card">
-        <div class="wl-head">
-          <h1 class="wl-title">Mr Sparkles</h1>
-          <p class="wl-role">A ghost light who walks you home.</p>
-          <p class="wl-lead">I am a small light that lives in the night. Walk a street with me and I leave it lit for good: its houses, its windows, its name. Only the streets you walk count.</p>
-        </div>
-
         <section class="wl-sum" aria-live="polite">
           <p class="wl-hero"><span id="wl-sum-dist">0</span><i id="wl-sum-unit">m</i></p>
           <p class="wl-sub" id="wl-sum-sub"></p>
@@ -465,11 +447,9 @@
           <p class="wl-bye">Sleep well. The moon keeps them now.</p>
         </section>
 
-        <p class="wl-stats" id="wl-stats" hidden></p>
         <p class="wl-msg" id="wl-msg" role="alert" hidden></p>
-        <button class="wl-go" id="wl-go" type="button">Start walking</button>
+        <button class="wl-go" id="wl-go" type="button">Light up the city</button>
         <p class="wl-fine">
-          <span class="wl-fine__privacy">Your location stays on this phone.</span>
           <span class="wl-fine__credit">
             <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>&nbsp;·
             <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>&nbsp;·
@@ -497,18 +477,6 @@
       // soon as it is up. The iPhone app asks for location through its native GPS then.
       (function () {
         var B = window.__wl, go = document.getElementById('wl-go');
-        if (B.sim) {
-          go.textContent = 'Start the demo walk';
-          document.querySelector('.wl-fine__privacy').textContent = 'A walk through New York, no location needed.';
-        }
-        try {
-          var s = JSON.parse(localStorage.getItem('wl-stats' + B.sfx) || 'null');
-          if (s && s.streets > 0) {
-            var el = document.getElementById('wl-stats');
-            el.innerHTML = '<b>' + s.streets + '</b> street' + (s.streets === 1 ? '' : 's') + ' lit · <b>' + s.km + '</b> km walked';
-            el.hidden = false;
-          }
-        } catch (e) {}
         go.addEventListener('click', function () {
           // Turn the phone to look around: on iPhone the compass needs permission, which a page
           // may only ask for in a tap, so it asks on every Start tap until it has it (the iPhone
@@ -541,7 +509,7 @@
       (function () {
         var h = document.documentElement, splash = document.getElementById('splash');
         var scene = document.getElementById('wl-scene'), card = splash.querySelector('.wl-card');
-        var me = scene.querySelector('.wl-spk'), hint = scene.querySelector('.wl-hint');
+        var me = scene.querySelector('.wl-spk');
         var fog = scene.querySelector('.wl-scene__fog'), warm = scene.querySelector('.wl-scene__warm');
         var fx = fog.getContext('2d'), wx = warm.getContext('2d');
         if (!fx || !wx) return;
@@ -550,7 +518,7 @@
         if (still.matches) me.querySelector('svg').pauseAnimations();
         // Canvas pixels per CSS pixel: the fog is all soft edges, so half is plenty.
         var Q = 0.5, FOG = '#0c0c1d';
-        var W = 0, H = 0, cx = 0, cy = 0, ax = 0, ay = 0, low = 0, hw = 0;
+        var W = 0, H = 0, cx = 0, cy = 0, ax = 0, ay = 0, low = 0;
         var x = 0, y = 0, tx = 0, ty = 0, dx = 0, dy = -1, held = -1e9, last = 0, on = false, drawn = false;
         function visible() {
           return !h.classList.contains('wl-walking') && !h.classList.contains('wl-has-map');
@@ -565,7 +533,6 @@
           cy = (top + low) / 2;
           ax = Math.min(95, W * 0.27);
           ay = Math.min(130, (low - top) * 0.3);
-          hw = hint.offsetWidth / 2 + 12;
           fog.width = warm.width = Math.round(W * Q);
           fog.height = warm.height = Math.round(H * Q);
           fx.setTransform(Q, 0, 0, Q, 0, 0);
@@ -586,7 +553,6 @@
           tx = e.clientX;
           ty = Math.min(e.clientY, low);
           held = performance.now();
-          hint.style.opacity = 0;
         }
         function step(t) {
           var idle = t - held > 1800;
@@ -612,8 +578,6 @@
           me.style.top = y + 'px';
           me.style.setProperty('--a', (Math.atan2(dx, -dy) * 180) / Math.PI + 'deg');
           if (Math.abs(dx) > 0.25) me.style.setProperty('--f', dx > 0 ? 1 : -1);
-          hint.style.left = Math.max(hw, Math.min(W - hw, x)) + 'px';
-          hint.style.top = y + 44 + 'px';
           // Where he has been stays lit: the moonlit trail, which the fog never covers again. Around
           // him and ahead in his beam the fog only thins, and closes when he moves on.
           blob(wx, x, y, 27, 0.16, '214,208,255');
