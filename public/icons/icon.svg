@@ -1,30 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
   <defs>
-    <radialGradient id="g" cx="41" cy="57" r="38" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffc98a" stop-opacity=".45"/>
-      <stop offset=".45" stop-color="#ffc98a" stop-opacity=".12"/>
-      <stop offset="1" stop-color="#ffc98a" stop-opacity="0"/>
+    <radialGradient id="m" cx="52" cy="52" r="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#efeaff" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#efeaff" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="c" x1="41" y1="57" x2="50" y2="12" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffe3b8" stop-opacity=".6"/>
-      <stop offset="1" stop-color="#ffe3b8" stop-opacity="0"/>
+    <linearGradient id="b" x1="58" y1="52" x2="102.99" y2="61.56" gradientUnits="userSpaceOnUse">
+      <stop offset=".2" stop-color="#d8d4ff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#d8d4ff" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="l" x1="30" y1="92" x2="56" y2="6" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#f0c987"/>
-      <stop offset=".45" stop-color="#ffd9a0"/>
-      <stop offset="1" stop-color="#f0c987" stop-opacity=".15"/>
-    </linearGradient>
+    <filter id="f" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="2.4"/></filter>
     <clipPath id="r"><rect width="96" height="96" rx="22"/></clipPath>
   </defs>
   <g clip-path="url(#r)">
-    <rect width="96" height="96" fill="#0b0d12"/>
-    <g transform="translate(48 48) scale(1.1) translate(-43 -49)">
-      <circle cx="41" cy="57" r="38" fill="url(#g)"/>
-      <path d="M6 70 90 38" stroke="#2b3242" stroke-width="5" stroke-linecap="round"/>
-      <path d="M30 92 56 6" stroke="url(#l)" stroke-width="4.5" stroke-linecap="round"/>
-      <path d="M41 57 34.7 13.1A44 44 0 0 1 70.2 23.9Z" fill="url(#c)"/>
-      <circle cx="41" cy="57" r="8" fill="#ffb46b"/>
-      <circle cx="41" cy="57" r="5" fill="#fff6e6"/>
+    <rect width="96" height="96" fill="#15152e"/>
+    <rect width="96" height="96" fill="url(#m)"/>
+    <path d="M88 2 78 94M4 88 92 62" stroke="#2c2c52" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M4 88 46.7 75.4" stroke="#d6d0ff" stroke-opacity=".3" stroke-width="7" stroke-linecap="round"/>
+    <path d="M4 88 46.7 75.4" stroke="#edeaff" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M58 52 102.43 40.09A46 46 0 0 1 93.75 80.95Z" fill="url(#b)" filter="url(#f)"/>
+    <ellipse cx="46.7" cy="75.4" rx="12.15" ry="2.16" fill="#05050f" fill-opacity=".55"/>
+    <g transform="translate(46.7 75.4) scale(1.35) translate(-32 -63)">
+      <path d="M20 34A12 12 0 0 1 44 34L44 45Q44 51 39 55Q36 51 33 51Q31 55 28 57Q26 51 24 51Q21 54 18 58Q20 51 20 45Z" fill="#e6e2ff" stroke="#e6e2ff" stroke-width="2.6" stroke-linejoin="round"/>
+      <g fill="#24244c"><ellipse cx="34.7" cy="36" rx="1.55" ry="2.15"/><ellipse cx="40.1" cy="36" rx="1.55" ry="2.15"/></g>
+      <path d="M36.3 40.3Q37.4 41.4 38.5 40.3" fill="none" stroke="#24244c" stroke-width="1" stroke-linecap="round"/>
     </g>
   </g>
 </svg>

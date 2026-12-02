@@ -1,12 +1,13 @@
 /**
- * The night look of the map: the basemap, the fog, lit streets and houses, and you. The splash
+ * The Moon lantern look of the map (ADR 0019): an ink-blue city in night fog, every walked street
+ * a thread in one of four soft moon tints, and your milky lilac flashlight. The splash
  * and HUD read the same palette as CSS custom properties from the inline style in index.html,
  * which has to paint before any script loads; keep the two in step.
  */
 export interface Theme {
   font: {
     /**
-     * Gold names of the streets you walked: Instrument Serif in italic, as on the summary. The first
+     * Names of the streets you walked, each in its street's moon tint: Instrument Serif in italic, as on the summary. The first
      * names are the files the app ships (style.ts fontFaces); the phone's own serifs follow for
      * scripts those files lack.
      */
@@ -35,6 +36,7 @@ export interface Theme {
     ghostPathOpacity: number;
     place: string;
     placeHalo: string;
+    /** Walked street names go most of the way from their street's tint to this. */
     name: string;
     nameHalo: string;
     /** Street names you have seen but not walked: under the fog, in moonlight. */
@@ -48,16 +50,20 @@ export interface Theme {
     opacity: number;
     /** Slow drifting mist inside the fog. */
     mist: string;
-    /** Warm glow along the edge of the cleared corridors. */
+    /** Faint glow along the edge of the cleared corridors. */
     rim: string;
-    /** Warm light of your lantern. */
+    /** Your flashlight's pool of milky moonlight around you. */
     lamp: string;
     /** Your beam of sight, lighting the mist ahead of you. */
     beam: string;
     /** The wave that runs along a street the moment it unlocks. */
     flash: string;
-    /** Thin gold line along the middle of a lit street. */
-    street: string;
+    /**
+     * The four moon tints of walked streets (lilac, periwinkle, rose, mint). Each street keeps one,
+     * by its name (geometry.ts hueOf): a thread of it runs along the street, its houses and its
+     * name take the same tint.
+     */
+    hues: string[];
     /** Half-width of the clear corridor around a lit street / path, ground metres. */
     roadM: number;
     pathM: number;
@@ -90,7 +96,7 @@ export interface Theme {
     edge: string;
     fillOpacity: number;
     edgeOpacity: number;
-    /** Warm light on the walls that face your lantern right now. */
+    /** Light on the walls that face your flashlight right now. */
     facade: string;
     /**
      * How far sight is remembered (m): in the beam ahead of you, and all around you. Houses and
@@ -99,19 +105,17 @@ export interface Theme {
     beamM: number;
     aroundM: number;
   };
+  /** A lit house: dusk blue a tenth of the way to its street's tint, windows most of the way to white. */
   house: {
     fill: string;
-    edge: string;
-    /** Window lights, from warm to pale. */
-    windowWarm: string;
-    windowPale: string;
+    window: string;
   };
-  /** Mr Sparkles on the map: his orb from the middle to the edge, his tight shine and his wide glow. */
+  /** Mr Sparkles, the ghost light (ghost.ts): his body, his eyes and mouth, his blush, and his light. */
   puck: {
-    core: string;
-    edge: string;
-    shine: string;
-    glow: string;
+    body: string;
+    eye: string;
+    rose: string;
+    moon: string;
   };
 }
 
@@ -122,71 +126,69 @@ export const nightTheme: Theme = {
     places: ['Instrument Sans', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
   },
   map: {
-    background: '#0f1218',
-    residential: '#11151c',
-    park: '#111a16',
-    wood: '#101915',
-    water: '#0b1622',
-    waterway: '#0e1b29',
-    building: '#1a1e27',
-    buildingEdge: '#20252f',
-    roadMinor: '#262b36',
-    roadMajor: '#2f3542',
-    path: '#232833',
-    rail: '#1f232c',
-    ghost: '#c9d3e6',
+    background: '#15152e',
+    residential: '#17172f',
+    park: '#161a30',
+    wood: '#151a2e',
+    water: '#1b1f42',
+    waterway: '#1d2146',
+    building: '#1d1d3a',
+    buildingEdge: '#26264a',
+    roadMinor: '#28284c',
+    roadMajor: '#323258',
+    path: '#242446',
+    rail: '#222244',
+    ghost: '#b0aaf0',
     // Fainter than before line of sight: what you have seen now shows the streets for real.
     ghostRoadOpacity: 0.08,
     ghostPathOpacity: 0.045,
-    place: '#8a94a8',
-    placeHalo: '#0b0d12',
-    name: '#f0c987',
-    nameHalo: '#120d06',
-    moonName: '#b4c3e0',
-    landmark: '#d9c7a6',
-    landmarkHalo: '#0b0d12',
+    place: '#b1adcf',
+    placeHalo: '#0c0c1d',
+    name: '#faf7ff',
+    nameHalo: '#15152e',
+    moonName: '#b0aae8',
+    landmark: '#efeaff',
+    landmarkHalo: '#0c0c1d',
   },
   fog: {
-    color: '#0b0d12',
-    opacity: 0.94,
-    mist: '#161b26',
-    rim: '#ffb46b',
-    lamp: '#ffe3b8',
-    beam: '#ffc98e',
-    flash: '#fff3d6',
-    street: '#e8b56e',
+    color: '#0c0c1d',
+    opacity: 0.92,
+    mist: '#1c1c3c',
+    rim: '#a8a4f0',
+    lamp: '#e6e2ff',
+    beam: '#d8d4ff',
+    flash: '#f6f3ff',
+    hues: ['#d6d0ff', '#b2bcfa', '#f2c6d8', '#bce2e4'],
     roadM: 17,
     pathM: 11,
     houseM: 7,
-    lanternM: 40,
+    lanternM: 25,
     coneM: 110,
-    coneHalfDeg: 38,
-    coneInnerDeg: 19,
+    coneHalfDeg: 27,
+    coneInnerDeg: 14,
     lampRadiusM: 1.5,
     sweepMps: 50,
   },
   seen: {
-    moon: '#9db4e0',
+    moon: '#a8a4e8',
     clear: 0.58,
     tint: 0.09,
-    fill: '#1c2230',
-    edge: '#4e5b76',
+    fill: '#1f1f3c',
+    edge: '#4a4a78',
     fillOpacity: 0.92,
     edgeOpacity: 0.85,
-    facade: '#ffc98e',
+    facade: '#f6f3ff',
     beamM: 88,
     aroundM: 37,
   },
   house: {
-    fill: '#2b2117',
-    edge: '#c98d4f',
-    windowWarm: '#ffd9a0',
-    windowPale: '#ffeacc',
+    fill: '#29284d',
+    window: '#faf7ff',
   },
   puck: {
-    core: '#fffdf6',
-    edge: '#ffd596',
-    shine: '#fff1d6',
-    glow: '#ffbd7c',
+    body: '#e6e2ff',
+    eye: '#24244c',
+    rose: '#f2c4d6',
+    moon: '#efeaff',
   },
 };

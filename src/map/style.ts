@@ -50,6 +50,13 @@ function fontFaces(): FontFacesSpecification {
 }
 
 /** A width in metres on the ground, as pixels (about right for the latitudes of Europe). */
+/** Colour a part k of the way from #rrggbb a to #rrggbb b. */
+function toward(a: string, b: string, k: number): string {
+  const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
+  const c = (s: number) => Math.round(((x >> s) & 255) + (((y >> s) & 255) - ((x >> s) & 255)) * k);
+  return `rgb(${c(16)},${c(8)},${c(0)})`;
+}
+
 const metres = (m: number) =>
   ['interpolate', ['exponential', 2], ['zoom'], 12, m / 12.8, 16, m / 0.8, 20, m / 0.05] as unknown as number;
 
@@ -221,20 +228,21 @@ export function buildStyle(t: Theme): StyleSpecification {
       layout: {
         'symbol-placement': 'line',
         'text-field': ['get', 'n'],
-        // In italic, as on the summary: walked streets in gold italic, seen ones in plain moonlight.
+        // In italic, as on the summary: walked streets in their moon tint, seen ones in plain moonlight.
         // The first entry only carries the weight of the phone's fallback serif (MapLibre reads it
         // from the first name); the shipped files carry their own.
         'text-font': ['Semibold', ...t.font.walked],
         'text-size': ['interpolate', ['linear'], ['zoom'], 15, 13.5, 17, 16, 19, 19],
         'text-letter-spacing': 0.04,
         'text-max-angle': 28,
-        // Beside the street, not on it: the gold line stays whole and you never cover the name.
+        // Beside the street, not on it: its thread stays whole and you never cover the name.
         'text-offset': [0, -1.25],
         'symbol-spacing': 280,
         'text-padding': 8,
       },
       paint: {
-        'text-color': m.name,
+        // Each name in its street's tint, most of the way to white (the house windows' colour).
+        'text-color': ['to-color', ['at', ['get', 'h'], ['literal', t.fog.hues.map((c) => toward(c, m.name, 0.72))]]],
         'text-halo-color': m.nameHalo,
         'text-halo-width': 1.6,
         'text-halo-blur': 0.6,

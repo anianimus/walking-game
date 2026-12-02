@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" width="128" height="128" alt="Mr Sparkles app icon: a glowing walker where a lit gold street crosses a dark one, with a beam of light ahead.">
+  <img src="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" width="128" height="128" alt="Mr Sparkles app icon: the ghost light on a night street, a lilac thread lit behind him and his beam lighting the street ahead.">
 </p>
 
 <h1 align="center">Mr Sparkles</h1>
@@ -39,7 +39,7 @@ After that it is just the map: you, a beam of light ahead of you, and the fog.
 ## Walk a street, and it lights up
 
 Walk along a street and the whole block lights up in a wave.
-Its houses switch their windows on one by one, and its name is written in gold.
+Its houses switch their windows on one by one, and its name is written in the street's own moon tint.
 A street you walk only part of still shows where you went.
 
 ## Your light stops at walls

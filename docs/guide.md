@@ -90,7 +90,8 @@ The app asks only for *While Using* permission: a walk you started counts as usi
   A tiny boot script picks the real walk in the iPhone app or the demo in a browser, and starts downloading the map tiles around where you were last and MapLibre's worker right away, alongside the app.
   A tap on Start before the app has loaded starts the walk as soon as it is up.
   The app (~340 KB gzipped, most of it MapLibre) loads behind the start screen; the iPhone app carries it inside.
-  The type ships with the app (OFL, `public/fonts/`): Nunito for everything you read and tap, preloaded (39 KB); Instrument Serif for the summary's numbers and the street names, and Instrument Sans for the map's place names.
+  The screens use Didot in italic for his name, the summary's number and street names, and Avenir Next for the rest, both on every Apple device.
+  Elsewhere the type that ships with the app (OFL, `public/fonts/`) stands in: Nunito, preloaded (39 KB), and Instrument Serif; Instrument Serif and Instrument Sans also draw the map's labels.
   Accented letters such as ő load from small extra files only when a name needs them.
   The map's labels draw with the same files.
 - **One download per tile.**
@@ -119,7 +120,8 @@ The app asks only for *While Using* permission: a walk you started counts as usi
   Drawing runs on every display frame while something moves fast, 30 fps at walking pace and 15 fps standing still, when the fog also reuses its light and seen masks while nothing in them changed.
 - **The fog** is drawn on the GPU as one MapLibre custom layer.
   A half-resolution light mask holds the lit streets, the unlock waves, the pool of light around you and your beam.
-  It is composited as night fog with slow mist, a thin warm rim, lamplight along lit streets with a gold line down the middle, and lit houses whose windows come on one by one.
+  It is composited as ink-blue night fog with slow mist, a thin rim, and your flashlight: a pool of milky lilac moonlight around you and a beam ahead.
+  Over it, every lit street gets a thread in one of four moon tints (lilac, periwinkle, rose, mint), picked by the street's name, and its houses take the same tint as their windows come on one by one.
   Every street shows faintly through the fog, so you can see where you could go.
 - **Line of sight.**
   The walls of the houses within ~140 m are gathered around you, and gathered again only after you moved 25 m.
@@ -128,8 +130,8 @@ The app asks only for *While Using* permission: a walk you started counts as usi
 - **What you have seen** is kept apart from what you walked.
   A few times a second an angular sweep on the CPU computes what your light reaches (disc around you, cone ahead) and paints it into a persistent raster (zoom-17 tiles, ~0.7 m a texel, in IndexedDB).
   The fog reads it back as moonlight: thinner fog, a cold tint.
-  Houses the light reached get dim blue roofs with a moonlit outline, walls facing your lantern glow warm, street names show faintly under the fog, and landmarks (shops, cafés, churches from the tiles' `poi` layer) visible from where you stood get their name.
-  Walked still means gold; seen never lights a street.
+  Houses the light reached get dim blue roofs with a moonlit outline, walls facing your flashlight catch its light, street names show faintly under the fog, and landmarks (shops, cafés, churches from the tiles' `poi` layer) visible from where you stood get their name.
+  Walked still means a moon tint; seen never lights a street.
 - **Look around.**
   The beam follows the compass (`deviceorientation`; in Safari on iPhone the Start tap asks for motion access) while you stand or turn the phone, and the way you walk while you walk.
   Stretches recorded with the screen locked are looked at the way you walked them.

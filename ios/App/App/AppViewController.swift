@@ -4,7 +4,7 @@ import UIKit
 /// The web app in a full-screen web view, on the same night colour as its start screen, with the
 /// native GPS plugin registered.
 class AppViewController: CAPBridgeViewController {
-    static let night = UIColor(red: 0x0b / 255, green: 0x0d / 255, blue: 0x12 / 255, alpha: 1)
+    static let night = UIColor(red: 0x15 / 255, green: 0x15 / 255, blue: 0x2e / 255, alpha: 1)
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(WalkTrackerPlugin())

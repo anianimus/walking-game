@@ -9,14 +9,14 @@ const config: CapacitorConfig = {
   appName: 'Mr Sparkles',
   webDir: 'dist',
   // The night the start screen is drawn on, so nothing flashes white before the first paint.
-  backgroundColor: '#0b0d12',
+  backgroundColor: '#15152e',
   ios: {
     // index.html places everything around the notch itself, as in Safari (viewport-fit=cover).
     contentInset: 'never',
     // The page never scrolls; without this the web view rubber-bands under a two-finger drag.
     scrollEnabled: false,
     allowsLinkPreview: false,
-    backgroundColor: '#0b0d12',
+    backgroundColor: '#15152e',
     preferredContentMode: 'mobile',
   },
   plugins: {

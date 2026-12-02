@@ -7,7 +7,7 @@ const SHOW_MS = 4000;
 const CONFIRM_MS = 3000;
 
 /**
- * The walk's only control: a small pill with time, distance and steps, and End. It is hidden; a
+ * The walk's only control: a small card with time, distance and steps, and End. It is hidden; a
  * tap on the map brings it up for a few seconds. End asks for a second tap, so a stray touch in
  * a pocket can't end a walk. The map credits come up with it.
  */
@@ -38,7 +38,7 @@ export class Hud {
       this.armTimer = window.setTimeout(() => this.disarm(), CONFIRM_MS);
       this.show(CONFIRM_MS + 1000);
     });
-    // Touching the pill keeps it up.
+    // Touching the card keeps it up.
     this.el.addEventListener('pointerdown', () => this.show());
   }
 
@@ -86,7 +86,7 @@ export class Hud {
     this.time.textContent = formatDuration(elapsedMs);
     this.dist.textContent = formatDistance(distanceM);
     const steps = estimateSteps(distanceM);
-    this.steps.textContent = `${formatSteps(steps)} step${steps === 1 ? '' : 's'}`;
+    this.steps.textContent = formatSteps(steps);
   }
 
   private disarm(): void {

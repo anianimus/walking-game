@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0b0d12" />
+    <meta name="theme-color" content="#15152e" />
     <meta name="description" content="Your city starts in fog. Every street you walk lights up, with its houses and its name, for good." />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -58,10 +58,10 @@
       })();
     </script>
     <style>
-      /* Nunito, round and soft, for everything you read and tap; Instrument Serif, slim and
-         sharp, set large for the summary's numbers. The map's labels use the serif and Instrument
-         Sans from the same folder (src/map/style.ts). The serif waits for its file rather than
-         flashing in a stand-in; Nunito swaps in. */
+      /* The Moon lantern look (ADR 0019): Didot in italic for his name, the numbers and street
+         names, and Avenir Next for everything you read and tap, both on every Apple device. Where
+         they are missing, the shipped Instrument Serif and Nunito stand in. The map's labels use
+         the serif and Instrument Sans from the same folder (src/map/style.ts). */
       @font-face {
         font-family: 'Instrument Serif';
         font-style: normal;
@@ -103,15 +103,16 @@
         src: url(/fonts/nunito-latin.woff2) format('woff2');
       }
       :root {
-        --bg: #0b0d12;
-        --ink: #f4ead8;
-        --text: #c3cad8;
-        --muted: #8a94a8;
-        --faint: #5f687b;
-        --gold: #f0c987;
-        --amber: #ffb46b;
-        --serif: 'Instrument Serif', ui-serif, 'New York', Georgia, serif;
-        --sans: 'Nunito', ui-rounded, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --bg: #15152e;
+        --ink: #efeaff;
+        --text: #e6e3f7;
+        --muted: #b1adcf;
+        --faint: #8b88b0;
+        --silver: #dcd8ff;
+        --rose: #f2c4d6;
+        --hair: rgba(220, 216, 255, 0.42);
+        --serif: Didot, 'Bodoni 72', 'Instrument Serif', ui-serif, Georgia, serif;
+        --sans: 'Avenir Next', Avenir, 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         --top: env(safe-area-inset-top, 0px);
         --bottom: env(safe-area-inset-bottom, 0px);
       }
@@ -158,13 +159,13 @@
         padding: calc(var(--top) + 24px) 24px calc(var(--bottom) + 22px);
         transition: opacity 0.5s ease, visibility 0s linear 0.5s;
       }
-      /* No map yet: a solid night with a warm glow, faded out once the map is drawn behind. */
+      /* No map yet: a solid night with the moon's glow, faded out once the map is drawn behind. */
       .wl-splash::before {
         content: '';
         position: fixed;
         inset: 0;
         z-index: -1;
-        background: radial-gradient(90% 55% at 50% 30%, rgba(255, 180, 107, 0.09), transparent 70%), var(--bg);
+        background: radial-gradient(90% 55% at 50% 30%, rgba(205, 200, 255, 0.08), transparent 70%), var(--bg);
         transition: opacity 0.9s ease;
       }
       .wl-has-map .wl-splash::before { opacity: 0; }
@@ -185,14 +186,15 @@
         z-index: -1;
         left: 50%;
         width: 100vw;
-        top: -110px;
+        top: -64px;
         bottom: calc(-1 * (var(--bottom) + 22px));
         transform: translateX(-50%);
-        background: linear-gradient(180deg, rgba(11, 13, 18, 0) 0, rgba(11, 13, 18, 0.8) 70px, var(--bg) 118px);
+        background: linear-gradient(180deg, rgba(21, 21, 46, 0) 0, rgba(21, 21, 46, 0.86) 40px, var(--bg) 64px);
         transition: opacity 0.9s ease;
       }
-      .wl-title { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--ink); text-wrap: balance; }
-      .wl-lead { margin: 6px 0 0; font-size: 15px; font-weight: 500; line-height: 1.45; color: var(--muted); }
+      .wl-title { margin: 0; font: italic 400 54px/0.96 var(--serif); color: var(--ink); text-shadow: 0 0 26px rgba(205, 200, 255, 0.2); }
+      .wl-role { margin: 8px 0 0; font: italic 400 19px/1.25 var(--serif); color: var(--silver); }
+      .wl-lead { margin: 14px 0 0; font-size: 17px; line-height: 1.45; color: var(--text); }
 
       /* ---- First open, no map behind yet: Mr Sparkles in the fog (ADR 0012) ----
          He wanders over a fogged picture of the demo city, a drag moves him, and where he has been
@@ -202,16 +204,18 @@
       .wl-scene:active { cursor: grabbing; }
       .wl-has-map .wl-scene { display: none; }
       /* At two thirds of the capture's pixels the blocks read as blocks; --cx/--cy is where he wanders. */
-      .wl-scene[data-live] { background: #0f1218 url(/welcome.jpg) no-repeat calc(var(--cx) - 260px) calc(var(--cy) - 380px) / 520px auto; }
+      .wl-scene[data-live] { background: #15152e url(/welcome.jpg) no-repeat calc(var(--cx) - 260px) calc(var(--cy) - 300px) / 520px auto; }
       .wl-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
       .wl-scene__warm { mix-blend-mode: soft-light; opacity: 0.55; }
       .wl-scene__fog { opacity: 0.96; }
       .wl-spk { position: absolute; left: 50%; top: 38%; width: 0; height: 0; pointer-events: none; }
       .wl-spk svg { position: absolute; left: -75px; top: -75px; width: 150px; height: 150px; overflow: visible; }
       .wl-spk svg * { transform-box: fill-box; transform-origin: center; }
-      .wl-spk__body { filter: drop-shadow(0 0 4px #ffbe6e); }
-      .wl-spk__pulse { fill: none; stroke: #ffdca6; stroke-width: 0.9; opacity: 0; }
-      /* His flashlight: a warm cone that points where he goes. */
+      /* Mr Sparkles, the ghost light (ADR 0018), as src/ui/ghost.ts draws him walking: he faces the
+         way he wanders (--f, set by the scene's script). */
+      .wl-spk__turn { transform: scaleX(var(--f, 1)); }
+      .wl-spk__pulse { fill: none; stroke: #dcd8ff; stroke-width: 0.9; opacity: 0; }
+      /* His flashlight: a cone of milky moonlight that points where he goes. */
       .wl-spk__beam {
         position: absolute;
         left: -107px;
@@ -221,24 +225,22 @@
         border-radius: 50%;
         mix-blend-mode: screen;
         transform: rotate(var(--a, 0deg));
-        background: conic-gradient(from -38deg, rgba(255, 201, 142, 0) 0deg, rgba(255, 201, 142, 0.5) 19deg, rgba(255, 201, 142, 0.5) 57deg, rgba(255, 201, 142, 0) 76deg);
+        background: conic-gradient(from -27deg, rgba(216, 212, 255, 0) 0deg, rgba(216, 212, 255, 0.56) 13deg, rgba(232, 228, 255, 0.62) 27deg, rgba(216, 212, 255, 0.56) 41deg, rgba(216, 212, 255, 0) 54deg);
         -webkit-mask: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.55) 34%, transparent 68%);
         mask: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.55) 34%, transparent 68%);
       }
-      .wl-hint { position: absolute; left: 50%; top: calc(38% + 34px); margin: 0; transform: translateX(-50%); white-space: nowrap; font-size: 12.5px; font-weight: 600; color: rgba(244, 234, 216, 0.6); pointer-events: none; transition: opacity 0.6s ease; }
-      /* He flickers like a candle and never hangs quite still; untouched, he swells and two soft
-         rings leave him, to say he can be moved. */
+      .wl-hint { position: absolute; left: 50%; top: calc(38% + 44px); margin: 0; transform: translateX(-50%); white-space: nowrap; font-size: 12.5px; font-weight: 600; color: rgba(220, 216, 255, 0.62); pointer-events: none; transition: opacity 0.6s ease; }
+      /* He floats, his hem sways and he blinks; untouched, he swells and two soft rings leave him,
+         to say he can be moved. */
       @media (prefers-reduced-motion: no-preference) {
-        .wl-spk__halo { animation: wl-flick 3.1s linear infinite; }
         .wl-spk__bob { animation: wl-drift 9s ease-in-out infinite; }
-        .wl-spk__body { animation: wl-flame 2.3s linear infinite; }
+        .wl-spk__eyes { animation: wl-blink 3.3s linear infinite; }
         .wl-spk[data-invite] .wl-spk__pulse { animation: wl-invite 2.4s ease-out infinite; }
         .wl-spk[data-invite] .wl-spk__pulse + .wl-spk__pulse { animation-delay: 1.2s; }
         .wl-spk[data-invite] .wl-spk__pop { animation: wl-swell 1.2s ease-in-out infinite; }
       }
-      @keyframes wl-flick { 0%, 100% { opacity: 0.85; transform: scale(1); } 12% { opacity: 1; transform: scale(1.1); } 24% { opacity: 0.7; transform: scale(0.93); } 41% { opacity: 0.95; transform: scale(1.06); } 58% { opacity: 0.78; transform: scale(0.97); } 77% { opacity: 1; transform: scale(1.12); } }
       @keyframes wl-drift { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(3px, -3px); } 45% { transform: translate(-2px, -4.5px); } 70% { transform: translate(-3.5px, 1px); } 85% { transform: translate(1.5px, 2px); } }
-      @keyframes wl-flame { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.12, 1.05); } 30% { transform: scale(0.92, 1.02); } 52% { transform: scale(1.06, 0.95); } 70% { transform: scale(0.95); } 86% { transform: scale(1.1, 1.14); } }
+      @keyframes wl-blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.12); } }
       @keyframes wl-invite { 0% { opacity: 0.75; transform: scale(0.7); } 100% { opacity: 0; transform: scale(3.6); } }
       @keyframes wl-swell { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.22); } }
 
@@ -246,40 +248,41 @@
       .wl-sum { display: none; width: 100%; flex-direction: column; align-items: center; text-align: center; }
       .wl-summary .wl-head, .wl-summary .wl-stats { display: none; }
       .wl-summary .wl-sum { display: flex; }
-      .wl-hero { margin: 0; font: 400 104px/0.9 var(--serif); letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; }
-      .wl-hero i { margin-left: 8px; font-size: 44px; letter-spacing: 0; color: var(--gold); }
-      .wl-sub { margin: 10px 0 0; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
-      .wl-rule { width: 100%; height: 1px; margin-top: 20px; background: rgba(201, 211, 230, 0.1); }
-      .wl-label { margin: 18px 0 0; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); }
-      .wl-names { margin: 6px 0 0; font: italic 400 32px/1.15 var(--serif); color: var(--gold); }
-      .wl-names[data-long] { font-size: 26px; }
-      .wl-more { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+      .wl-hero { margin: 0; font: 400 96px/0.9 var(--serif); letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; }
+      .wl-hero i { margin-left: 8px; font-size: 40px; letter-spacing: 0; color: var(--silver); }
+      .wl-sub { margin: 10px 0 0; font-size: 17px; color: var(--text); font-variant-numeric: tabular-nums; }
+      .wl-rule { width: 100%; height: 1px; margin-top: 20px; background: rgba(220, 216, 255, 0.16); }
+      .wl-label { margin: 18px 0 0; font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+      .wl-names { margin: 6px 0 0; font: italic 400 30px/1.2 var(--serif); color: var(--ink); }
+      .wl-names[data-long] { font-size: 25px; }
+      .wl-more { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--text); }
       .wl-sum[data-empty] .wl-more { margin-top: 18px; }
+      .wl-bye { margin: 16px 0 0; font: italic 400 18px/1.3 var(--serif); color: var(--muted); }
+      .wl-sum[data-empty] .wl-bye { display: none; }
 
       .wl-stats { margin: 14px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
       .wl-stats b { color: var(--text); font-weight: 600; }
-      .wl-msg { margin: 20px 0 0; padding: 12px 14px; width: 100%; border-radius: 14px; background: rgba(255, 140, 90, 0.08); border: 1px solid rgba(255, 150, 100, 0.22); font-size: 14px; line-height: 1.45; text-align: left; color: #f1d6c4; }
+      .wl-msg { margin: 20px 0 0; padding: 12px 14px; width: 100%; border-radius: 14px; background: rgba(242, 196, 214, 0.08); border: 1px solid rgba(242, 196, 214, 0.3); font-size: 14px; line-height: 1.45; text-align: left; color: #f6dbe6; }
       .wl-msg b { color: var(--ink); font-weight: 600; }
-      /* Start: dark glass with a gold edge, lit from inside. */
+      /* Start: a lantern of solid moonlight. */
       .wl-go {
         position: relative;
-        margin-top: 20px;
+        margin-top: 22px;
         width: 100%;
         height: 56px;
-        border: 1px solid rgba(240, 201, 135, 0.5);
-        border-radius: 999px;
-        background: linear-gradient(180deg, rgba(240, 201, 135, 0.14), rgba(240, 201, 135, 0.04)), rgba(13, 15, 21, 0.72);
-        -webkit-backdrop-filter: blur(12px);
-        backdrop-filter: blur(12px);
-        color: var(--ink);
-        font-size: 16px;
-        font-weight: 700;
-        box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.14), 0 0 34px -10px rgba(255, 180, 107, 0.6);
+        border: 0;
+        border-radius: 18px;
+        background: linear-gradient(180deg, #f2efff, #d8d3fa);
+        color: #1b1a3c;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 10px 30px rgba(150, 146, 230, 0.2);
         transition: transform 0.12s ease, box-shadow 0.25s ease;
       }
       .wl-summary .wl-go { margin-top: 24px; }
-      .wl-go:hover { box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.2), 0 0 44px -8px rgba(255, 180, 107, 0.85); }
-      .wl-go:active { transform: scale(0.98); }
+      .wl-go:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 10px 36px rgba(150, 146, 230, 0.34); }
+      .wl-go:active { transform: scale(0.98); background: #f6f4ff; }
       .wl-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
       .wl-go[aria-busy='true'] { color: transparent; }
       .wl-go[aria-busy='true']::after {
@@ -291,20 +294,22 @@
         height: 22px;
         margin: -11px 0 0 -11px;
         border-radius: 50%;
-        border: 2.5px solid rgba(244, 234, 216, 0.2);
-        border-top-color: var(--gold);
+        border: 2.5px solid rgba(27, 26, 60, 0.18);
+        border-top-color: #1b1a3c;
         animation: wl-spin 0.8s linear infinite;
       }
       @keyframes wl-spin { to { transform: rotate(360deg); } }
       /* One line: what happens to your location, or, wherever the map shows, whose map it is. */
-      .wl-fine { margin: 12px 0 0; font-size: 12px; line-height: 1.5; text-align: center; color: var(--faint); }
+      .wl-fine { margin: 12px 0 0; font-size: 13px; line-height: 1.5; text-align: center; color: var(--muted); }
       .wl-fine a { text-decoration: none; white-space: nowrap; }
       .wl-fine a:hover { text-decoration: underline; }
       .wl-fine__credit, .wl-has-map .wl-fine__privacy { display: none; }
       .wl-has-map .wl-fine__credit { display: inline; }
       @media (max-height: 660px) {
-        .wl-hero { font-size: 88px; }
-        .wl-hero i { font-size: 38px; }
+        .wl-hero { font-size: 84px; }
+        .wl-hero i { font-size: 36px; }
+        .wl-title { font-size: 44px; }
+        .wl-lead { font-size: 16px; }
       }
       /* A phone on its side: the essentials, with Start in view and no scrolling. */
       @media (max-height: 500px) {
@@ -315,50 +320,53 @@
         .wl-rule { margin-top: 12px; }
         .wl-label { margin-top: 10px; }
         .wl-names, .wl-names[data-long] { font-size: 24px; }
+        .wl-title { font-size: 36px; }
+        .wl-lead, .wl-bye { display: none; }
         .wl-stats { margin-top: 14px; }
         .wl-go, .wl-summary .wl-go { margin-top: 16px; height: 52px; }
         .wl-fine { margin-top: 10px; }
       }
 
-      /* ---- Walk view: only the map. A tap shows this, for a few seconds. ---- */
+      /* ---- Walk view: only the map. A tap shows this small card by lantern light, for a few seconds. ---- */
       .wl-hud {
         position: fixed;
         left: 50%;
-        bottom: calc(var(--bottom) + 28px);
+        bottom: calc(var(--bottom) + 24px);
         z-index: 5;
         display: flex;
-        align-items: center;
-        gap: 2px;
-        padding: 6px 6px 6px 16px;
-        border-radius: 999px;
-        background: rgba(14, 17, 24, 0.86);
-        border: 1px solid rgba(201, 211, 230, 0.1);
-        box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.7);
-        -webkit-backdrop-filter: blur(10px);
-        backdrop-filter: blur(10px);
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 8px;
+        width: min(calc(100vw - 28px), 400px);
+        padding: 12px 12px 12px 16px;
+        border-radius: 20px;
+        background: rgba(24, 24, 54, 0.86);
+        border: 1px solid var(--hair);
+        box-shadow: 0 10px 34px rgba(6, 6, 20, 0.45);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
         white-space: nowrap;
-        font-size: 15px;
-        font-variant-numeric: tabular-nums;
-        color: var(--ink);
         transform: translate(-50%, 0);
         transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0s;
       }
       .wl-hud[hidden] { display: flex; opacity: 0; visibility: hidden; transform: translate(-50%, 16px); transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s; }
-      .wl-hud__dot { width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 4px rgba(255, 180, 107, 0.16); }
-      .wl-hud__sep { width: 1px; height: 14px; margin: 0 10px; background: rgba(201, 211, 230, 0.16); }
+      .wl-hud__fig { margin: 0; }
+      .wl-hud__fig b { display: block; font-size: 22px; line-height: 1; font-weight: 500; color: #f3f1ff; font-variant-numeric: tabular-nums; }
+      .wl-hud__fig span { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); letter-spacing: 0.03em; }
       .wl-hud__end {
-        margin-left: 12px;
-        height: 36px;
-        padding: 0 16px;
-        border: 0;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.08);
-        color: var(--ink);
-        font-size: 14px;
+        flex: none;
+        min-width: 78px;
+        height: 46px;
+        padding: 0 12px;
+        border: 1px solid var(--rose);
+        border-radius: 14px;
+        background: transparent;
+        color: #f6d9e4;
+        font-size: 17px;
         font-weight: 600;
         transition: background 0.2s ease, color 0.2s ease;
       }
-      .wl-hud__end[data-armed] { background: var(--amber); color: #21160a; }
+      .wl-hud__end[data-armed] { background: var(--rose); color: #1b1a3c; }
       .wl-credit {
         position: fixed;
         left: 50%;
@@ -369,7 +377,7 @@
         transform: translateX(-50%);
         font-size: 10px;
         line-height: 1.3;
-        color: rgba(201, 211, 230, 0.55);
+        color: rgba(220, 216, 255, 0.55);
         transition: opacity 0.4s ease, visibility 0s linear 0s;
       }
       .wl-credit a { text-decoration: none; }
@@ -382,8 +390,8 @@
         max-width: min(92vw, 420px);
         padding: 10px 16px;
         border-radius: 14px;
-        background: rgba(14, 17, 24, 0.9);
-        border: 1px solid rgba(201, 211, 230, 0.1);
+        background: rgba(24, 24, 54, 0.9);
+        border: 1px solid rgba(220, 216, 255, 0.24);
         -webkit-backdrop-filter: blur(10px);
         backdrop-filter: blur(10px);
         font-size: 14px;
@@ -394,13 +402,13 @@
         transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0s;
       }
       .wl-toast[hidden] { display: block; opacity: 0; visibility: hidden; transform: translate(-50%, -12px); transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s; }
-      .wl-toast[data-kind='warn'] { border-color: rgba(255, 170, 110, 0.35); }
+      .wl-toast[data-kind='warn'] { border-color: rgba(242, 196, 214, 0.45); }
       @media (prefers-reduced-motion: reduce) {
         .wl-splash, .wl-splash::before, .wl-hud, .wl-toast, .wl-credit { transition: none; }
       }
       .wl-fatal { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; background: var(--bg); }
       .wl-fatal h2 { margin: 0; font: 400 34px/1.1 var(--serif); color: var(--ink); }
-      .wl-fatal button { justify-self: center; height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--amber); color: #21160a; font-weight: 600; }
+      .wl-fatal button { justify-self: center; height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--rose); color: #1b1a3c; font-weight: 600; }
     </style>
   </head>
   <body>
@@ -414,34 +422,37 @@
           <div class="wl-spk__beam"></div>
           <svg viewBox="-60 -60 120 120">
             <defs>
-              <radialGradient id="wl-wide">
-                <stop offset="0" stop-color="#ffc98e" stop-opacity="0.62" />
-                <stop offset="0.4" stop-color="#ffb46b" stop-opacity="0.3" />
-                <stop offset="1" stop-color="#ffb46b" stop-opacity="0" />
-              </radialGradient>
-              <radialGradient id="wl-tight">
-                <stop offset="0" stop-color="#fff1d6" stop-opacity="0.85" />
-                <stop offset="0.5" stop-color="#ffcf94" stop-opacity="0.3" />
-                <stop offset="1" stop-color="#ffb46b" stop-opacity="0" />
-              </radialGradient>
-              <radialGradient id="wl-orb">
-                <stop offset="0" stop-color="#fffdf6" />
-                <stop offset="0.6" stop-color="#fff0cf" />
-                <stop offset="1" stop-color="#ffd596" />
+              <radialGradient id="wl-moon">
+                <stop offset="0" stop-color="#efeaff" stop-opacity="0.55" />
+                <stop offset="1" stop-color="#efeaff" stop-opacity="0" />
               </radialGradient>
             </defs>
-            <g class="wl-spk__halo"><circle r="47" fill="url(#wl-wide)" /><circle r="15" fill="url(#wl-tight)" /></g>
-            <circle class="wl-spk__pulse" r="9" />
-            <circle class="wl-spk__pulse" r="9" />
-            <g class="wl-spk__bob"><g class="wl-spk__pop"><circle class="wl-spk__body" r="5.6" fill="url(#wl-orb)" /></g></g>
+            <circle class="wl-spk__pulse" r="12" />
+            <circle class="wl-spk__pulse" r="12" />
+            <g class="wl-spk__bob">
+              <circle r="21.6" fill="url(#wl-moon)" opacity="0.6" />
+              <ellipse cx="0" cy="21" rx="9" ry="1.6" fill="#05050f" opacity="0.55" />
+              <g class="wl-spk__pop">
+                <g class="wl-spk__turn">
+                  <g transform="translate(-32 -42)">
+                    <path fill="#e6e2ff" stroke="#e6e2ff" stroke-width="2.6" stroke-linejoin="round" d="M20 34A12 12 0 0 1 44 34L44 45Q44 51 39 55Q36 51 33 51Q31 55 28 57Q26 51 24 51Q21 54 18 58Q20 51 20 45Z">
+                      <animate class="wl-spk__sway" attributeName="d" dur="1.6s" repeatCount="indefinite" values="M20 34A12 12 0 0 1 44 34L44 45Q44 51 39 55Q36 51 33 51Q31 55 28 57Q26 51 24 51Q21 54 18 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 39.34 55Q36 51 33 51Q31 55 28.68 57Q26 51 24 51Q21 54 19.13 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 39.48 55Q36 51 33 51Q31 55 28.96 57Q26 51 24 51Q21 54 19.6 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 39.34 55Q36 51 33 51Q31 55 28.68 57Q26 51 24 51Q21 54 19.13 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 39 55Q36 51 33 51Q31 55 28 57Q26 51 24 51Q21 54 18 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 38.66 55Q36 51 33 51Q31 55 27.32 57Q26 51 24 51Q21 54 16.87 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 38.52 55Q36 51 33 51Q31 55 27.04 57Q26 51 24 51Q21 54 16.4 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 38.66 55Q36 51 33 51Q31 55 27.32 57Q26 51 24 51Q21 54 16.87 58Q20 51 20 45Z;M20 34A12 12 0 0 1 44 34L44 45Q44 51 39 55Q36 51 33 51Q31 55 28 57Q26 51 24 51Q21 54 18 58Q20 51 20 45Z" />
+                    </path>
+                    <g class="wl-spk__eyes" fill="#24244c"><ellipse cx="34.7" cy="36" rx="1.55" ry="2.15" /><ellipse cx="40.1" cy="36" rx="1.55" ry="2.15" /></g>
+                    <path d="M36.3 40.3Q37.4 41.4 38.5 40.3" fill="none" stroke="#24244c" stroke-width="0.9" stroke-linecap="round" />
+                  </g>
+                </g>
+              </g>
+            </g>
           </svg>
         </div>
         <p class="wl-hint">drag me, I leave the lights on</p>
       </div>
       <div class="wl-card">
         <div class="wl-head">
-          <h1 class="wl-title">How much of your city have you really walked?</h1>
-          <p class="wl-lead">Take Mr Sparkles out and see. He lights every street you walk.</p>
+          <h1 class="wl-title">Mr Sparkles</h1>
+          <p class="wl-role">A ghost light who walks you home.</p>
+          <p class="wl-lead">I am a small light that lives in the night. Walk a street with me and I leave it lit for good: its houses, its windows, its name. Only the streets you walk count.</p>
         </div>
 
         <section class="wl-sum" aria-live="polite">
@@ -451,6 +462,7 @@
           <p class="wl-label" id="wl-sum-label">New on your map</p>
           <p class="wl-names" id="wl-sum-names"></p>
           <p class="wl-more" id="wl-sum-more"></p>
+          <p class="wl-bye">Sleep well. The moon keeps them now.</p>
         </section>
 
         <p class="wl-stats" id="wl-stats" hidden></p>
@@ -468,12 +480,9 @@
     </main>
 
     <div class="wl-hud" id="wl-hud" hidden>
-      <span class="wl-hud__dot" aria-hidden="true"></span>
-      <span id="wl-hud-time">0:00</span>
-      <span class="wl-hud__sep" aria-hidden="true"></span>
-      <span id="wl-hud-dist">0 m</span>
-      <span class="wl-hud__sep" aria-hidden="true"></span>
-      <span id="wl-hud-steps">0 steps</span>
+      <p class="wl-hud__fig"><b id="wl-hud-time">0:00</b><span>time</span></p>
+      <p class="wl-hud__fig"><b id="wl-hud-dist">0 m</b><span>distance</span></p>
+      <p class="wl-hud__fig"><b id="wl-hud-steps">0</b><span>steps</span></p>
       <button class="wl-hud__end" id="wl-end" type="button">End</button>
     </div>
     <p class="wl-credit" id="wl-credit" hidden>
@@ -537,8 +546,10 @@
         var fx = fog.getContext('2d'), wx = warm.getContext('2d');
         if (!fx || !wx) return;
         var still = matchMedia('(prefers-reduced-motion: reduce)');
+        // His hem sways by SMIL, which CSS cannot stop: held still with reduced motion.
+        if (still.matches) me.querySelector('svg').pauseAnimations();
         // Canvas pixels per CSS pixel: the fog is all soft edges, so half is plenty.
-        var Q = 0.5, FOG = '#0a0c11';
+        var Q = 0.5, FOG = '#0c0c1d';
         var W = 0, H = 0, cx = 0, cy = 0, ax = 0, ay = 0, low = 0, hw = 0;
         var x = 0, y = 0, tx = 0, ty = 0, dx = 0, dy = -1, held = -1e9, last = 0, on = false, drawn = false;
         function visible() {
@@ -600,11 +611,12 @@
           me.style.left = x + 'px';
           me.style.top = y + 'px';
           me.style.setProperty('--a', (Math.atan2(dx, -dy) * 180) / Math.PI + 'deg');
+          if (Math.abs(dx) > 0.25) me.style.setProperty('--f', dx > 0 ? 1 : -1);
           hint.style.left = Math.max(hw, Math.min(W - hw, x)) + 'px';
-          hint.style.top = y + 34 + 'px';
-          // Where he has been stays lit: the warm trail, which the fog never covers again. Around
+          hint.style.top = y + 44 + 'px';
+          // Where he has been stays lit: the moonlit trail, which the fog never covers again. Around
           // him and ahead in his beam the fog only thins, and closes when he moves on.
-          blob(wx, x, y, 27, 0.16, '255,196,120');
+          blob(wx, x, y, 27, 0.16, '214,208,255');
           fx.globalCompositeOperation = 'copy';
           fx.fillStyle = FOG;
           fx.fillRect(0, 0, W, H);

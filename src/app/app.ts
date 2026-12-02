@@ -181,7 +181,7 @@ export async function startApp(): Promise<void> {
   progress.load(litRecords);
   progress.loadHouses(houseRecords);
   walks = walkRecords.sort((a, b) => a.startedAt - b.startedAt);
-  for (const p of progress.lit.values()) view.fog.addPiece(p.coords, p.kind);
+  for (const p of progress.lit.values()) view.fog.addPiece(p);
   for (const h of progress.houses.values()) view.fog.addHouse(h, LONG_AGO);
   // What you have seen from the streets you walked, moonlit.
   const sight = new SightController(theme, view, graph, tiles, (id) => progress.houses.has(id));
@@ -392,12 +392,13 @@ export async function startApp(): Promise<void> {
       if (!res.newPieces.length && !res.newHouses.length) continue;
       changed = true;
       const fromM = pos ? projectOnPolylineM(pos.lon, pos.lat, piece.coords).alongM : 0;
-      if (res.newPieces.length) view.fog.addPiece(piece.coords, piece.kind, { offsetM: 0, fromM, t0 });
+      if (res.newPieces.length) view.fog.addPiece(piece, { offsetM: 0, fromM, t0 });
       for (const h of res.newHouses) view.fog.addHouse(h, t0 + 0.15 + Math.random() * 0.4);
       sight.housesLit(res.newHouses);
       session.newPieces += res.newPieces.length;
       session.newLenM += res.newPieces.reduce((s, p) => s + p.len, 0);
       session.newStreets.push(...res.newStreets);
+      if (res.newStreets.length) view.puck.claim();
       session.newHouses = (session.newHouses ?? 0) + res.newHouses.length;
     }
     if (!changed) return;
@@ -429,7 +430,7 @@ export async function startApp(): Promise<void> {
       const fresh = new Set(res.newPieces.map((p) => p.id));
       let offsetM = 0;
       for (const p of block.pieces) {
-        if (fresh.has(p.id)) view.fog.addPiece(p.coords, p.kind, { offsetM, fromM, t0 });
+        if (fresh.has(p.id)) view.fog.addPiece(p, { offsetM, fromM, t0 });
         offsetM += p.len;
       }
       for (const h of res.newHouses) {
@@ -441,6 +442,7 @@ export async function startApp(): Promise<void> {
       session.newPieces += res.newPieces.length;
       session.newLenM += res.newPieces.reduce((s, p) => s + p.len, 0);
       session.newStreets.push(...res.newStreets);
+      if (res.newStreets.length) view.puck.claim();
       session.newHouses = (session.newHouses ?? 0) + res.newHouses.length;
     }
     if (!changed) return;
@@ -696,7 +698,7 @@ export async function startApp(): Promise<void> {
     if (now - lastDraw < interval - 3) return;
     const dt = Math.max(1e-3, (now - lastDraw) / 1000);
     lastDraw = now;
-    fast = view.fog.animating(now / 1000);
+    fast = view.fog.animating(now / 1000) || view.puck.animating(now);
     moving = false;
     // A map pixel in metres: standing still, the walker (and the camera on it) holds within one.
     const mpp = (EARTH_CIRCUMFERENCE_M * Math.cos((prev?.lat ?? 0) * DEG)) / (512 * 2 ** view.map.getZoom());
@@ -706,7 +708,7 @@ export async function startApp(): Promise<void> {
       fast ||= view.camera.settling;
       // The light comes from you and points where you look (compass), else where you walk.
       const light = sight.frame(now, f);
-      view.puck.set({ lon: f.lon, lat: f.lat });
+      view.puck.set({ lon: f.lon, lat: f.lat, heading: f.heading, walking: f.moving });
       view.fog.setLantern(light);
       moving = f.moving || light.settling;
       // Turning to look around: the beam and its shadows follow at full speed.
@@ -728,8 +730,11 @@ export async function startApp(): Promise<void> {
   };
   requestAnimationFrame(frame);
 
-  view.map.on('click', () => {
-    if (session && !splash.visible) hud.show();
+  // A tap shows the walk's numbers; on Mr Sparkles, he only wobbles: nothing lights (ADR 0004).
+  view.map.on('click', (e) => {
+    if (!session || splash.visible) return;
+    if (view.puck.hit(e.point)) view.puck.tap();
+    hud.show();
   });
 
   // ---- Start ----

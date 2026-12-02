@@ -24,7 +24,7 @@ export interface MapStart {
   zoom: number;
 }
 
-export type NameFeature = Feature<LineString, { n: string }>;
+export type NameFeature = Feature<LineString, { n: string; h: number }>;
 type PlaceFeature = Feature<Point, { name: string; cls: string; rank: number }>;
 
 /**

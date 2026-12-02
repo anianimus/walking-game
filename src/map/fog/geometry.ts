@@ -8,8 +8,8 @@ import { EARTH_CIRCUMFERENCE_M } from '../gl';
  * enough for float32 to stay exact to a millimetre across a whole city.
  */
 
-/** Per street segment: a.x, a.y, b.x, b.y, along a, along b (m), sweep from (m), sweep t0 (s), kind. */
-export const SEG_FLOATS = 9;
+/** Per street segment: a.x, a.y, b.x, b.y, along a, along b (m), sweep from (m), sweep t0 (s), kind, hue. */
+export const SEG_FLOATS = 10;
 /** Per house vertex: x, y, frame x, frame y (m, along the longest wall), seed, time on (s). */
 export const HOUSE_FLOATS = 6;
 export const KIND_ROAD = 0;
@@ -69,8 +69,8 @@ export interface Sweep {
   t0: number;
 }
 
-/** Push the segments of one lit street piece. */
-export function pushPiece(out: number[], o: Origin, coords: ArrayLike<number>, kind: number, sweep: Sweep | null): void {
+/** Push the segments of one lit street piece, in moon tint `hue` (0..3, theme.fog.hues). */
+export function pushPiece(out: number[], o: Origin, coords: ArrayLike<number>, kind: number, sweep: Sweep | null, hue = 0): void {
   let along = sweep ? sweep.offsetM : 0;
   const from = sweep ? sweep.fromM : 0;
   const t0 = sweep ? sweep.t0 : LONG_AGO;
@@ -79,7 +79,7 @@ export function pushPiece(out: number[], o: Origin, coords: ArrayLike<number>, k
     const bx = localX(o, coords[i]), by = localY(o, coords[i + 1]);
     const len = distanceM(coords[i - 2], coords[i - 1], coords[i], coords[i + 1]);
     if (len > 0.01) {
-      out.push(ax, ay, bx, by, along, along + len, from, t0, kind);
+      out.push(ax, ay, bx, by, along, along + len, from, t0, kind, hue);
       along += len;
     }
     ax = bx;
@@ -96,6 +96,13 @@ export function houseSeed(id: string): number {
   }
   return ((h >>> 0) % 9973) / 100;
 }
+
+/**
+ * Which of the four moon tints a street or house gets (ADR 0019): stable for its name (or id),
+ * so a street keeps its colour along its whole length, on every walk. Same number as
+ * floor(houseSeed) % 4, which the house shader works out from the seed.
+ */
+export const hueOf = (key: string) => Math.floor(houseSeed(key)) % 4;
 
 /** Ring without the closing duplicate point, as local units. */
 function ringLocal(o: Origin, flat: ArrayLike<number>): number[] {
@@ -164,7 +171,7 @@ export function pushHouse(
   for (const t of tri) index.push(base + t);
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
-    segs.push(outer[2 * i], outer[2 * i + 1], outer[2 * j], outer[2 * j + 1], 0, 0, 0, tOn, KIND_HOUSE);
+    segs.push(outer[2 * i], outer[2 * i + 1], outer[2 * j], outer[2 * j + 1], 0, 0, 0, tOn, KIND_HOUSE, 0);
   }
   return true;
 }

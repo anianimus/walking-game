@@ -52,7 +52,7 @@ Features and fixes inside an existing decision need no ADR.
 
 ## Product
 
-Mr Sparkles is a walking motivator: the city starts in fog, and every street you walk lights up for good, with its houses and its name (ADR 0017).
+Mr Sparkles is a walking motivator: the city starts in fog, and every street you walk lights up for good in one of four moon tints, with its houses and its name (ADR 0019).
 It is one web app: in its native iPhone shell it records real walks, and in any browser it is a demo that walks a scripted route through Amsterdam (ADR 0013).
 
 Every change keeps these invariants:
@@ -81,8 +81,8 @@ Every change keeps these invariants:
 - `src/geo/`: geometry, pieces, spatial index.
 - `src/data/`: tile decoder and parser, tile source, street graph. `tileUrl.ts` is the one place the tile URL lives.
 - `src/platform/`: the iPhone app's location, the demo walk, wake lock, storage, compass.
-- `src/map/`: style, GPU fog, shadows, seen memory, walker, follow camera, gold names.
-- `src/ui/`: start screen, walk stats, notices.
+- `src/map/`: style, GPU fog, shadows, seen memory, walker, follow camera, street names in their moon tints.
+- `src/ui/`: start screen, walk stats, notices, Mr Sparkles the ghost light and how he feels.
 - `src/app/`: the controller.
 - `index.html`: the start screen with Mr Sparkles in the fog, its CSS and its scripts, inline.
 - `ios/`: the Xcode project and the native GPS plugin.

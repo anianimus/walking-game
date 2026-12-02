@@ -1,6 +1,6 @@
 # 0017 - The city is dark again
 
-Status: accepted
+Status: superseded by 0019
 
 ## Context
 

@@ -5,7 +5,7 @@ import { polylineLengthM } from '../../geo/geo';
 import type { Theme } from '../../theme';
 import { EARTH_CIRCUMFERENCE_M, GrowBuffer, hex3, invert, localMatrix, program, type Program } from '../gl';
 import {
-  HOUSE_FLOATS, KIND_PATH, KIND_ROAD, SEG_FLOATS, houseSeed, makeOrigin, pushHouse, pushPiece,
+  HOUSE_FLOATS, KIND_PATH, KIND_ROAD, SEG_FLOATS, houseSeed, hueOf, makeOrigin, pushHouse, pushPiece,
   type Origin, type Sweep,
 } from './geometry';
 import { MaskMemo, type MaskInputs, type MaskLight } from './maskMemo';
@@ -28,6 +28,7 @@ interface PieceRec {
   coords: ArrayLike<number>;
   kind: number;
   sweep: Sweep | null;
+  hue: number;
 }
 
 interface HouseRec {
@@ -83,7 +84,7 @@ export class FogLayer implements CustomLayerInterface {
 
   // GL state, created lazily inside prerender (MapLibre resets its state cache right after).
   private gl: WebGL2RenderingContext | null = null;
-  private progs: Record<'seg' | 'houseMask' | 'lamp' | 'house' | 'comp', Program> | null = null;
+  private progs: Record<'seg' | 'houseMask' | 'lamp' | 'house' | 'comp' | 'thread', Program> | null = null;
   private vaoSeg: WebGLVertexArrayObject | null = null;
   private vaoHouse: WebGLVertexArrayObject | null = null;
   private vaoQuad: WebGLVertexArrayObject | null = null;
@@ -101,23 +102,37 @@ export class FogLayer implements CustomLayerInterface {
 
   /** `masks`: frames that drew the masks; `kept`: frames that kept them, as nothing had changed. */
   readonly stats = { segments: 0, houses: 0, frames: 0, masks: 0, kept: 0 };
-  private col: Record<'fill' | 'warm' | 'pale' | 'fog' | 'mist' | 'rim' | 'lamp' | 'beam' | 'flash' | 'street' | 'moon', [number, number, number]>;
+  private col: Record<'fog' | 'mist' | 'rim' | 'lamp' | 'beam' | 'flash' | 'moon', [number, number, number]>;
+  /** Per moon tint, flat for uniform arrays: the tint, its pale core, a house's fill and its windows. */
+  private hue: Record<'glow' | 'core' | 'fill' | 'window', Float32Array>;
 
   constructor(private theme: Theme) {
     const f = theme.fog, h = theme.house;
     this.col = {
-      fill: hex3(h.fill), warm: hex3(h.windowWarm), pale: hex3(h.windowPale),
-      fog: hex3(f.color), mist: hex3(f.mist), rim: hex3(f.rim), lamp: hex3(f.lamp), beam: hex3(f.beam), flash: hex3(f.flash), street: hex3(f.street),
+      fog: hex3(f.color), mist: hex3(f.mist), rim: hex3(f.rim), lamp: hex3(f.lamp), beam: hex3(f.beam), flash: hex3(f.flash),
       moon: hex3(theme.seen.moon),
+    };
+    const tints = f.hues.map(hex3), white: [number, number, number] = [1, 1, 1];
+    const mix = (a: number[], b: number[], k: number) => a.map((x, i) => x + (b[i] - x) * k);
+    const flat = (fn: (c: [number, number, number]) => number[]) => new Float32Array(tints.flatMap(fn));
+    this.hue = {
+      glow: flat((c) => c),
+      core: flat((c) => mix(c, white, 0.55)),
+      fill: flat((c) => mix(hex3(h.fill), c, 0.1)),
+      window: flat((c) => mix(c, hex3(h.window), 0.72)),
     };
   }
 
   // ---- Data ----
 
   /** A lit street piece; with a sweep it lights up as a wave from where you stood. */
-  addPiece(coords: ArrayLike<number>, kind: 'road' | 'path' | 'side', sweep: Sweep | null = null): void {
+  addPiece(
+    p: { coords: ArrayLike<number>; kind: 'road' | 'path' | 'side'; name: string | null; way: string | number },
+    sweep: Sweep | null = null,
+  ): void {
+    const coords = p.coords;
     if (coords.length < 4) return;
-    const rec: PieceRec = { coords, kind: kind === 'road' ? KIND_ROAD : KIND_PATH, sweep };
+    const rec: PieceRec = { coords, kind: p.kind === 'road' ? KIND_ROAD : KIND_PATH, sweep, hue: hueOf(p.name ?? String(p.way)) };
     this.pieces.push(rec);
     if (!this.origin) this.setOrigin(coords[0], coords[1]);
     this.pushPiece(rec);
@@ -198,7 +213,7 @@ export class FogLayer implements CustomLayerInterface {
 
   private pushPiece(r: PieceRec): void {
     const tmp: number[] = [];
-    pushPiece(tmp, this.origin!, r.coords, r.kind, r.sweep);
+    pushPiece(tmp, this.origin!, r.coords, r.kind, r.sweep, r.hue);
     this.segs.push(tmp);
     this.stats.segments = this.segs.length / SEG_FLOATS;
   }
@@ -281,6 +296,7 @@ export class FogLayer implements CustomLayerInterface {
       lamp: program(gl, S.LAMP_VS, S.LAMP_FS, ['a_corner']),
       house: program(gl, S.HOUSE_VS, S.HOUSE_FS, ['a_pos', 'a_frame', 'a_house']),
       comp: program(gl, S.COMP_VS, S.COMP_FS, ['a_corner']),
+      thread: program(gl, S.THREAD_VS, S.THREAD_FS, ['a_corner', 'i_ab', 'i_along', 'i_sweep', 'i_kind', 'i_hue']),
     };
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -301,7 +317,7 @@ export class FogLayer implements CustomLayerInterface {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.segs.sync(gl, gl.ARRAY_BUFFER);
     const st = SEG_FLOATS * 4;
-    const inst: [number, number, number][] = [[1, 4, 0], [2, 2, 16], [3, 2, 24], [4, 1, 32]];
+    const inst: [number, number, number][] = [[1, 4, 0], [2, 2, 16], [3, 2, 24], [4, 1, 32], [5, 1, 36]];
     for (const [loc, size, off] of inst) {
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, size, gl.FLOAT, false, st, off);
@@ -552,17 +568,14 @@ export class FogLayer implements CustomLayerInterface {
       gl.uniformMatrix4fv(p.house.u.u_matrix, false, f.matrix);
       gl.uniform1f(p.house.u.u_time, t);
       gl.uniform1f(p.house.u.u_mpp, mpp);
-      gl.uniform3fv(p.house.u.u_fill, this.col.fill);
-      gl.uniform3fv(p.house.u.u_warm, this.col.warm);
-      gl.uniform3fv(p.house.u.u_pale, this.col.pale);
+      gl.uniform3fv(p.house.u.u_fills, this.hue.fill);
+      gl.uniform3fv(p.house.u.u_windows, this.hue.window);
       gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
     }
 
     const inv = invert(f.m64);
     if (inv) {
       const ndcZ = f.m64[14] / f.m64[15];
-      const roadUnits = th.fog.roadM * f.o.m2u;
-      const core = Math.min(0.985, Math.max(0.86, 1 - (1.5 * f.cssPxUnits) / roadUnits));
       gl.useProgram(p.comp.p);
       gl.bindVertexArray(this.vaoTri);
       gl.activeTexture(gl.TEXTURE0);
@@ -584,7 +597,6 @@ export class FogLayer implements CustomLayerInterface {
       gl.uniform1f(u.u_noiseScale, 1 / (700 * f.o.m2u));
       gl.uniform1f(u.u_mistAmt, smooth(12.5, 15, f.zoom));
       gl.uniform1f(u.u_opacity, th.fog.opacity);
-      gl.uniform1f(u.u_core, f.zoom < 14 ? 2 : core);
       const c = this.col;
       gl.uniform3fv(u.u_fog, c.fog);
       gl.uniform3fv(u.u_mist, c.mist);
@@ -592,7 +604,6 @@ export class FogLayer implements CustomLayerInterface {
       gl.uniform3fv(u.u_lamp, c.lamp);
       gl.uniform3fv(u.u_beam, c.beam);
       gl.uniform3fv(u.u_flash, c.flash);
-      gl.uniform3fv(u.u_street, c.street);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, null);
@@ -601,6 +612,23 @@ export class FogLayer implements CustomLayerInterface {
       gl.activeTexture(gl.TEXTURE0);
     }
     gl.bindVertexArray(null);
+
+    // A thread in its moon tint along every lit street.
+    const nSeg = this.segs.length / SEG_FLOATS;
+    if (nSeg > 0) {
+      const u = p.thread.u;
+      gl.useProgram(p.thread.p);
+      gl.bindVertexArray(this.vaoSeg);
+      gl.uniformMatrix4fv(u.u_matrix, false, f.matrix);
+      gl.uniform1f(u.u_m2u, f.o.m2u);
+      gl.uniform1f(u.u_px, f.cssPxUnits);
+      gl.uniform1f(u.u_time, t);
+      gl.uniform1f(u.u_speed, th.fog.sweepMps);
+      gl.uniform3fv(u.u_glow, this.hue.glow);
+      gl.uniform3fv(u.u_core, this.hue.core);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nSeg);
+      gl.bindVertexArray(null);
+    }
 
     // Houses you have seen stand out of the fog in moonlight; walls facing your light glow.
     this.moon.draw(gl, f.matrix, f.o.ox, f.o.oy, t, f.cssPxUnits, f.dpr, this.maskTex);
