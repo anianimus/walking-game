@@ -14,7 +14,7 @@ export interface Theme {
     walked: string[];
     /** Moonlit names of the streets you have seen: the same serif, upright. */
     names: string[];
-    /** Faint district names and landmarks: Instrument Sans. */
+    /** Faint district names: Instrument Sans. */
     places: string[];
   };
   map: {
@@ -41,9 +41,6 @@ export interface Theme {
     nameHalo: string;
     /** Street names you have seen but not walked: under the fog, in moonlight. */
     moonName: string;
-    /** Shops, cafés and other landmarks you have seen, labelled over the fog. */
-    landmark: string;
-    landmarkHalo: string;
   };
   fog: {
     color: string;
@@ -52,7 +49,7 @@ export interface Theme {
     mist: string;
     /** Faint glow along the edge of the cleared corridors. */
     rim: string;
-    /** Your flashlight's pool of milky moonlight around you. */
+    /** A faint milky wash along lit streets. */
     lamp: string;
     /** Your beam of sight, lighting the mist ahead of you. */
     beam: string;
@@ -69,7 +66,7 @@ export interface Theme {
     pathM: number;
     /** Soft clear halo around a lit house, metres. */
     houseM: number;
-    /** Your lantern: a clear disc around you, and a cone of sight ahead while you move. */
+    /** Your lantern: the disc around you the seen memory paints (not drawn as light), and a cone of sight ahead. */
     lanternM: number;
     coneM: number;
     /** Outer half-angle of the cone (where it has faded out) and inner one (full strength). */
@@ -147,8 +144,6 @@ export const nightTheme: Theme = {
     name: '#faf7ff',
     nameHalo: '#15152e',
     moonName: '#b0aae8',
-    landmark: '#efeaff',
-    landmarkHalo: '#0c0c1d',
   },
   fog: {
     color: '#0c0c1d',
@@ -156,7 +151,7 @@ export const nightTheme: Theme = {
     mist: '#1c1c3c',
     rim: '#a8a4f0',
     lamp: '#e6e2ff',
-    beam: '#d8d4ff',
+    beam: '#e8e5ff',
     flash: '#f6f3ff',
     hues: ['#d6d0ff', '#b2bcfa', '#f2c6d8', '#bce2e4'],
     roadM: 17,
@@ -165,7 +160,7 @@ export const nightTheme: Theme = {
     lanternM: 25,
     coneM: 110,
     coneHalfDeg: 27,
-    coneInnerDeg: 14,
+    coneInnerDeg: 23,
     lampRadiusM: 1.5,
     sweepMps: 50,
   },
