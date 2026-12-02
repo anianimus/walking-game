@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://annvaskovska.github.io/walking-game/"><img src="https://img.shields.io/badge/Try_the_demo_walk-000?style=for-the-badge" alt="Try the demo walk" height="40"></a>
+  <a href="https://annvaskovska.github.io/walking-game/?sim=fast"><img src="https://img.shields.io/badge/Try_the_demo_walk-000?style=for-the-badge" alt="Try the demo walk" height="40"></a>
 </p>
 
 <p align="center">
@@ -88,7 +88,7 @@ The summary shows the same three numbers and the streets you lit.
 **On iPhone**, Mr Sparkles walks for real, with the screen locked too.
 [Run it from Xcode](docs/guide.md#run-it-from-xcode) with a free Apple Account.
 
-**In any browser**, **https://annvaskovska.github.io/walking-game/** is a demo: Mr Sparkles walks a route through Amsterdam for you, and never asks for your location.
+**In any browser**, **https://annvaskovska.github.io/walking-game/?sim=fast** is a demo: Mr Sparkles walks a route through Amsterdam for you at 10× speed, and never asks for your location.
 
 # Use
 
