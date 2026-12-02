@@ -11,11 +11,6 @@ export const NAMES_SOURCE = 'lit-names';
 export const NAMES_LAYER = 'lit-names';
 /** Street names in moonlight, under the fog: they show only where you have seen or walked. */
 export const MOON_NAMES_LAYER = 'moon-names';
-/** Labels of the landmarks you have seen, over the fog. */
-export const SEEN_PLACES_SOURCE = 'seen-places';
-export const SEEN_PLACES_LAYER = 'seen-places';
-/** The landmark dot, drawn at style load (no sprite). */
-export const LANDMARK_DOT = 'landmark-dot';
 
 export const ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
@@ -67,8 +62,7 @@ export const moonNamesFilter = (lit: readonly string[]): FilterSpecification =>
 /**
  * The basemap at night (OpenMapTiles schema from OpenFreeMap). Under the fog it shows where you
  * have walked, and dimly where you have seen, street names in moonlight included; above the fog
- * sit faint hints of every street, the landmarks you have seen, district names and the gold names
- * of your streets. No icon sprite, no glyph downloads: MapLibre draws the few labels itself, with
+ * sit faint hints of every street, district names and the gold names of your streets. No icon sprite, no glyph downloads: MapLibre draws the few labels itself, with
  * the app's own two fonts (see fontFaces).
  */
 export function buildStyle(t: Theme): StyleSpecification {
@@ -183,28 +177,6 @@ export function buildStyle(t: Theme): StyleSpecification {
       },
     },
     {
-      // Landmarks you have seen: a dot and the name under it. Important ones win the space.
-      id: SEEN_PLACES_LAYER, type: 'symbol', source: SEEN_PLACES_SOURCE, minzoom: 15.5,
-      layout: {
-        'symbol-sort-key': ['get', 'rank'],
-        'icon-image': LANDMARK_DOT,
-        'text-field': ['get', 'name'],
-        'text-font': ['Medium', ...t.font.places],
-        'text-size': ['interpolate', ['linear'], ['zoom'], 16, 10.5, 19, 11.5],
-        'text-anchor': 'top',
-        'text-offset': [0, 0.45],
-        'text-max-width': 8,
-        'text-padding': 4,
-        'icon-padding': 2,
-      },
-      paint: {
-        'text-color': m.landmark,
-        'text-halo-color': m.landmarkHalo,
-        'text-halo-width': 1.3,
-        'text-halo-blur': 0.4,
-      },
-    },
-    {
       id: 'place', type: 'symbol', source: 'omt', 'source-layer': 'place', maxzoom: 17,
       filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'village', 'suburb', 'quarter', 'neighbourhood']]],
       layout: {
@@ -262,7 +234,6 @@ export function buildStyle(t: Theme): StyleSpecification {
         attribution: ATTRIBUTION,
       },
       [NAMES_SOURCE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-      [SEEN_PLACES_SOURCE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
     layers,
   };

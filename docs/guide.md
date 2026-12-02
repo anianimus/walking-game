@@ -120,7 +120,7 @@ The app asks only for *While Using* permission: a walk you started counts as usi
   Drawing runs on every display frame while something moves fast, 30 fps at walking pace and 15 fps standing still, when the fog also reuses its light and seen masks while nothing in them changed.
 - **The fog** is drawn on the GPU as one MapLibre custom layer.
   A half-resolution light mask holds the lit streets, the unlock waves, the pool of light around you and your beam.
-  It is composited as ink-blue night fog with slow mist, a thin rim, and your flashlight: a pool of milky lilac moonlight around you and a beam ahead.
+  It is composited as ink-blue night fog with slow mist, a thin rim, and your flashlight: a pool of milky lilac moonlight around you and a beam ahead, both with a crisp edge and a thin bright border so they stand out from the seen city.
   Over it, every lit street gets a thread in one of four moon tints (lilac, periwinkle, rose, mint), picked by the street's name, and its houses take the same tint as their windows come on one by one.
   Every street shows faintly through the fog, so you can see where you could go.
 - **Line of sight.**
@@ -130,7 +130,8 @@ The app asks only for *While Using* permission: a walk you started counts as usi
 - **What you have seen** is kept apart from what you walked.
   A few times a second an angular sweep on the CPU computes what your light reaches (disc around you, cone ahead) and paints it into a persistent raster (zoom-17 tiles, ~0.7 m a texel, in IndexedDB).
   The fog reads it back as moonlight: thinner fog, a cold tint.
-  Houses the light reached get dim blue roofs with a moonlit outline, walls facing your flashlight catch its light, street names show faintly under the fog, and landmarks (shops, cafés, churches from the tiles' `poi` layer) visible from where you stood get their name.
+  Houses the light reached get dim blue roofs with a moonlit outline, walls facing your flashlight catch its light, and street names show faintly under the fog.
+  The landmarks (shops, cafés, churches from the tiles' `poi` layer) visible from where you stood are remembered too, but the map does not show them.
   Walked still means a moon tint; seen never lights a street.
 - **Look around.**
   The beam follows the compass (`deviceorientation`; in Safari on iPhone the Start tap asks for motion access) while you stand or turn the phone, and the way you walk while you walk.

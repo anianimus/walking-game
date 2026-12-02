@@ -129,11 +129,12 @@ uniform float u_on;
 out vec4 o;
 void main() {
   float d = length(v_d) / u_m2u;
-  float disc = 1.0 - smoothstep(u_lantern * 0.25, u_lantern, d);
+  // A pool with a crisp edge, so it reads apart from the moonlit city around it.
+  float disc = 1.0 - smoothstep(u_lantern * 0.72, u_lantern, d);
   float c = d > 0.01 ? dot(v_d / (d * u_m2u), u_dir) : 1.0;
-  // The beam: soft sides, brightest close to you, fading out towards its reach.
+  // The beam: crisp sides and full strength to 70% of its reach, then a short fade.
   float side = smoothstep(u_coneCos, u_coneInnerCos, c);
-  float reach = 1.0 - smoothstep(u_coneLen * 0.15, u_coneLen, d);
+  float reach = 1.0 - smoothstep(u_coneLen * 0.7, u_coneLen, d);
   // It starts a few steps ahead of you, so it reads as light thrown forward, not a blob on you.
   float ahead = mix(0.25, 1.0, smoothstep(1.5, 16.0, d));
   float cone = side * reach * ahead * u_cone;
@@ -246,7 +247,7 @@ void main() {
   // What you have seen stays thinned, in moonlight; its edge drifts with the mist too.
   float sv = texture(u_seen, v_uv).r;
   float seen = clamp(sv + (n - 0.5) * 0.16 * sv, 0.0, 1.0);
-  float clear = max(max(lit, lamp * 0.9), max(beam * 0.8, seen * u_seenClear));
+  float clear = max(max(lit, lamp * 0.9), max(beam * 0.95, seen * u_seenClear));
   float a = u_opacity * (1.0 - clear);
   // Night fog: near black, with slow faint drifts of mist, which catch the moon where you have seen.
   vec3 mist = mix(u_mist, u_moon * 0.32, seen * 0.6);
@@ -255,12 +256,14 @@ void main() {
   c += u_moon * seen * u_seenTint * (0.75 + 0.5 * n) * (1.0 - lit);
 
   // A thin glow where the fog thins, a faint wash along lit streets, and your flashlight: a pool
-  // of milky moonlight around you, and a beam with a milky middle that catches the mist ahead.
+  // of milky moonlight around you, and a beam with a milky middle that catches the mist ahead,
+  // both with a thin bright border where they end, so they stand out from the seen city.
   float rim = smoothstep(0.02, 0.16, r) * (1.0 - smoothstep(0.16, 0.38, r));
   c += u_rim * rim * 0.05;
   c += u_lamp * m.r * 0.03;
-  c += u_lamp * lamp * (0.12 + 0.2 * lamp);
-  c += u_beam * beam * (0.1 + 0.08 * n + 0.12 * beam * beam);
+  c += u_lamp * lamp * (0.18 + 0.26 * lamp);
+  c += u_beam * beam * (0.15 + 0.08 * n + 0.2 * beam * beam);
+  c += u_beam * smoothstep(0.2, 0.5, beam) * (1.0 - smoothstep(0.5, 0.8, beam)) * 0.12;
 
   c += u_flash * m.g * 0.9;
   o = vec4(c, a);

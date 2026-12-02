@@ -76,7 +76,6 @@ export class SightController {
   private newPlaces: SeenPlace[] = [];
   /** Tiles whose save failed, saved again with the next ones. */
   private unsaved = new Map<string, StoredTile>();
-  private placesTimer = 0;
   /** Demo only: look this way (degrees), as if the phone had a compass. */
   simLook: number | null = null;
 
@@ -102,7 +101,6 @@ export class SightController {
     this.memory.loadPlaces(places);
     for (const t of this.memory.grid.tiles.values()) this.view.fog.setSeenTile(t);
     for (const h of houses) if (!this.isLit(h.id)) this.view.fog.addSeenHouse(h, LONG_AGO);
-    this.view.setSeenPlaces([...this.memory.places.values()]);
   }
 
   start(): void {
@@ -264,14 +262,6 @@ export class SightController {
         if (!this.isLit(h.id)) this.view.fog.addSeenHouse(h, t0 + Math.random() * 0.25);
       }
     }
-    if (res.places.length) {
-      this.newPlaces.push(...res.places);
-      if (!this.placesTimer) {
-        this.placesTimer = window.setTimeout(() => {
-          this.placesTimer = 0;
-          this.view.setSeenPlaces([...this.memory.places.values()]);
-        }, 400);
-      }
-    }
+    this.newPlaces.push(...res.places);
   }
 }
