@@ -14,7 +14,7 @@ A drag on the fog scene must still move Mr Sparkles and light his trail (ADR 001
 
 - Before a walk, the start screen shows no button and one line of text, over the map or over Mr Sparkles in the fog (ADR 0012, ADR 0018), in the iPhone app and in the demo alike.
 - A tap anywhere on it starts the walk; a drag only moves Mr Sparkles.
-  The line is a small hint at the bottom, "Tap anywhere to start", or "Click anywhere to start" where the pointer is a mouse (`pointer: fine`); it is hidden from screen readers, which have Start.
+  The line is a small hint at the bottom, "Tap anywhere to start", worded for the phone in the demo too; it is hidden from screen readers, which have Start.
   A script in `index.html` counts a pointer that moved less than 12 px and was down less than 0.6 s as a tap, and clicks Start for it, so the compass can still ask for permission in that tap.
   Taps on the settings button and on the map credit links do what they did.
 - Start, `#wl-go`, stays in the page, named "Light up the city", for the keyboard and screen readers; it shows only when it has keyboard focus.
