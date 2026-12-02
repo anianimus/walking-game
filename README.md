@@ -20,6 +20,12 @@
   <img src="https://img.shields.io/badge/data-on_your_phone-1c1c1e" alt="Your data stays on your phone">
 </p>
 
+<p align="center">
+  <img src="docs/images/start.jpg" width="250" alt="The start screen: lit canals of Amsterdam above the title Mr Sparkles, a ghost light who walks you home, the streets lit so far and the Start the demo walk button.">
+  <img src="docs/images/walk.jpg" width="250" alt="Mid-walk: Mr Sparkles floats at a canal corner in the dark city, the streets he walked glow, and the houses beside them have their windows lit.">
+  <img src="docs/images/stats.jpg" width="250" alt="A tap on the map shows the walk so far in three numbers, time, distance and steps, with a button to end the walk.">
+</p>
+
 ---
 
 ## What is Mr Sparkles?
@@ -31,6 +37,17 @@ The light stays, so each walk shows you where you have not been yet.
 Open it and you get one start screen: a question, your streets so far, and **Start walking**.
 The first time, Mr Sparkles waits there in the fog: drag him around and the streets he passes light up.
 After that it is just the map: you, a beam of light ahead of you, and the fog.
+
+## Meet Mr Sparkles
+
+<p align="center">
+  <img src="docs/images/ghost-moods.png" width="760" alt="Mr Sparkles, a small lilac ghost, in five moods: walking, leaning into the walk; a new street, stretched tall and glowing; standing, looking around; dozing, sunk low and dim; and tapped, wobbling and dizzy.">
+</p>
+
+Mr Sparkles is a ghost light, and on the map he is you.
+He leans into the walk, stretches up and glows when a new street lights, and looks around when you stop.
+Stand still long enough and he dozes off; tap him and he wobbles, dizzy.
+With reduced motion on, his face still changes, but he stops floating and leaning.
 
 ---
 
