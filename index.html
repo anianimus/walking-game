@@ -219,9 +219,9 @@
       .wl-w-ghost .wl-spk [data-w='ghost'], .wl-w-moth .wl-spk [data-w='moth'], .wl-w-snail .wl-spk [data-w='snail'] { display: inline; }
       .wl-spk .wl-spk__wing { transform-origin: 100% 80%; }
       /* His flashlight, as the map draws it (ADR 0020): only its beam, white and crisp, at full
-         strength to 23° of its 27° and to 70% of its reach, with a thin bright border at its end.
-         The sides come from the conic gradient, the reach from the mask; --r is the reach. */
-      .wl-spk__beam, .wl-spk__beam::after {
+         strength to 23° of its 27° and to 70% of its reach. The sides come from the conic
+         gradient, the reach from the mask; --r is the reach. */
+      .wl-spk__beam {
         --r: 110px;
         position: absolute;
         left: calc(-1 * var(--r));
@@ -230,18 +230,9 @@
         height: calc(2 * var(--r));
         mix-blend-mode: screen;
         background: conic-gradient(from -27deg, rgba(232, 229, 255, 0) 0deg, rgba(232, 229, 255, 0.78) 4deg, rgba(232, 229, 255, 0.78) 50deg, rgba(232, 229, 255, 0) 54deg);
-      }
-      .wl-spk__beam {
         transform: rotate(var(--a, 0deg));
         -webkit-mask: radial-gradient(circle closest-side, rgba(0, 0, 0, 0.25) 2%, #000 15%, #000 70%, transparent 100%);
         mask: radial-gradient(circle closest-side, rgba(0, 0, 0, 0.25) 2%, #000 15%, #000 70%, transparent 100%);
-      }
-      .wl-spk__beam::after {
-        content: '';
-        left: 0;
-        top: 0;
-        -webkit-mask: radial-gradient(circle closest-side, transparent 72%, #000 75%, transparent 79%);
-        mask: radial-gradient(circle closest-side, transparent 72%, #000 75%, transparent 79%);
       }
       /* He floats, his hem sways and he blinks; untouched, he swells, to say he can be moved. */
       @media (prefers-reduced-motion: no-preference) {
@@ -289,6 +280,10 @@
         transition: transform 0.12s ease, box-shadow 0.25s ease;
       }
       .wl-summary .wl-go { margin-top: 24px; }
+      /* Before a walk a tap anywhere starts it (ADR 0023): Start is there only for the keyboard and
+         screen readers, and shows when it has keyboard focus. */
+      .wl-card:not(.wl-summary) .wl-go:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .wl-card:not(.wl-summary)::before { opacity: 0; }
       .wl-go:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 10px 36px rgba(150, 146, 230, 0.34); }
       .wl-go:active { transform: scale(0.98); background: #f6f4ff; }
       .wl-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -589,6 +584,20 @@
       // soon as it is up. The iPhone app asks for location through its native GPS then.
       (function () {
         var B = window.__wl, go = document.getElementById('wl-go');
+        var splash = document.getElementById('splash'), card = splash.querySelector('.wl-card');
+        // Before a walk, a tap anywhere is Start (ADR 0023); a drag only moves Mr Sparkles. The
+        // tap is still in hand when it clicks Start, so the compass may still ask below.
+        var sx = 0, sy = 0, st = 0;
+        splash.addEventListener('pointerdown', function (e) {
+          sx = e.clientX;
+          sy = e.clientY;
+          st = e.timeStamp;
+        });
+        splash.addEventListener('click', function (e) {
+          if (card.classList.contains('wl-summary') || e.target.closest('button, a, input')) return;
+          if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 12 || e.timeStamp - st > 600) return;
+          go.click();
+        });
         go.addEventListener('click', function () {
           // Turn the phone to look around: on iPhone the compass needs permission, which a page
           // may only ask for in a tap, so it asks on every Start tap until it has it (the iPhone
@@ -655,7 +664,7 @@
           scene.style.setProperty('--cy', cy + 'px');
           drawn = false;
         }
-        // His trail: a thin moonlit line where he went, as a walked street lights on the map.
+        // His trail: a moonlit band where he went, as a walked street lights on the map.
         function trail(px, py, w, a) {
           wx.strokeStyle = 'rgba(214,208,255,' + a + ')';
           wx.lineWidth = w;
@@ -695,8 +704,8 @@
           if (Math.abs(dx) > 0.25) me.style.setProperty('--f', dx > 0 ? 1 : -1);
           // Where he has been stays lit: the moonlit trail, which the fog never covers again. His
           // beam clears the fog ahead of him, and it closes when he moves on. Nothing lights around him.
-          trail(px, py, 22, 0.05);
-          trail(px, py, 8, 0.3);
+          trail(px, py, 46, 0.05);
+          trail(px, py, 20, 0.3);
           fx.globalCompositeOperation = 'copy';
           fx.fillStyle = FOG;
           fx.fillRect(0, 0, W, H);

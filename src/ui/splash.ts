@@ -12,9 +12,10 @@ export interface WalkSummary {
 }
 
 /**
- * The one screen besides the map: Start alone, with no words around it, over your map or, before
- * your first walk, over Mr Sparkles in the fog (ADR 0023). Its markup and that scene live in index.html
- * so they paint before any script loads; this drives the screen once the app is up.
+ * The one screen besides the map: no words and no visible button, where a tap anywhere is Start,
+ * over your map or, before your first walk, over Mr Sparkles in the fog (ADR 0023). Its markup
+ * and that scene live in index.html so they paint before any script loads; this drives the
+ * screen once the app is up.
  * After a walk it shows, over the map, how far you went and what the walk lit.
  */
 export class Splash {
