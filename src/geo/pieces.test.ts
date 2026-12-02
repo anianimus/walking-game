@@ -3,7 +3,7 @@ import { metresPerDegree, polylineLengthM } from './geo';
 import { isStreet, kindFromHighway, splitWay } from './pieces';
 import type { WayInput } from '../core/types';
 
-const lat0 = 52.37, lon0 = 4.88;
+const lat0 = 40.7336, lon0 = -74.0028;
 const m = metresPerDegree(lat0);
 const pt = (x: number, y: number) => [lon0 + x / m.lon, lat0 + y / m.lat];
 
@@ -71,7 +71,7 @@ describe('splitWay', () => {
 
 describe('isStreet', () => {
   it('treats named ways as streets and unnamed ones as paths', () => {
-    expect(isStreet({ name: 'Bloemgracht' })).toBe(true);
+    expect(isStreet({ name: 'Bleecker Street' })).toBe(true);
     expect(isStreet({ name: null })).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import { splitWay } from '../geo/pieces';
 import { Blocks, buildBlocks } from './blocks';
 import type { WayInput } from './types';
 
-const lat0 = 52.37, lon0 = 4.88;
+const lat0 = 40.7336, lon0 = -74.0028;
 const m = metresPerDegree(lat0);
 const pt = (x: number, y: number) => [lon0 + x / m.lon, lat0 + y / m.lat];
 

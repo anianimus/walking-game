@@ -17,7 +17,7 @@ import { MapView } from '../map/mapView';
 import { nameLines } from '../map/names';
 import type { LocationError, LocationProvider } from '../platform/location';
 import { isNativeApp } from '../platform/native';
-import { createSimLocation, simFactor } from '../platform/simLocation';
+import { createSimLocation, nextBlock, simFactor } from '../platform/simLocation';
 import { SIM_ROUTE } from '../platform/simRoute';
 import { openStorage, persistStorage } from '../platform/storage';
 import { WakeLockKeeper } from '../platform/wakeLock';
@@ -45,7 +45,7 @@ interface ActiveSession {
 /** Left on `window.__wl` by the boot script in index.html. */
 interface Boot {
   sim: boolean;
-  /** Suffix of the localStorage keys ('-sim' for the demo walk). */
+  /** Suffix of the localStorage keys ('-ny' for the demo walk, ADR 0020). */
   sfx: string;
   /** When Start was tapped before the app had loaded (0: not). */
   tapped: number;
@@ -112,12 +112,14 @@ export async function startApp(): Promise<void> {
   // Only the iPhone app walks for real, with native GPS that goes on with the screen locked; a
   // browser walks the demo (ADR 0013). The boot script in index.html decides it before first paint.
   const boot: Boot = (window as unknown as { __wl?: Boot }).__wl ?? {
-    sim: !isNativeApp(), sfx: isNativeApp() ? '' : '-sim', tapped: 0, app: null,
+    sim: !isNativeApp(), sfx: isNativeApp() ? '' : '-ny', tapped: 0, app: null,
   };
   const sim = boot.sim;
   const key = (k: string) => k + boot.sfx;
   const provider: LocationProvider = sim
-    ? createSimLocation(simFactor(params.get('sim')))
+    ? // After its route, the demo walk wanders the loaded streets, unlit ones first (ADR 0020).
+      createSimLocation(simFactor(params.get('sim')), SIM_ROUTE, (lon, lat, heading, r) =>
+        nextBlock(graph.blocks.index, lon, lat, heading, (b) => litBlocks.has(b.id), r))
     : (await import('../platform/nativeLocation')).createNativeLocation();
   const theme = nightTheme;
 
@@ -171,7 +173,7 @@ export async function startApp(): Promise<void> {
   const wake = sim ? new WakeLockKeeper() : null;
 
   // ---- What you lit so far ----
-  const storage = await openStorage(sim ? 'wanderlight-sim' : undefined);
+  const storage = await openStorage(sim ? 'wanderlight-ny' : undefined);
   const [litRecords, walkRecords, houseRecords, saved] = await Promise.all([
     storage.getAll<LitPiece>('lit'),
     storage.getAll<WalkRecord>('walks'),

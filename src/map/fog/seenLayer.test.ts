@@ -107,7 +107,7 @@ describe('seen tiles', () => {
 
 // ---- Houses ----
 
-const LAT = 52.37, LON = 4.88;
+const LAT = 40.7336, LON = -74.0028;
 const R = Math.PI / 180;
 const m2u = 1 / Math.cos(LAT * R);
 const x0 = ((LON + 180) / 360) * C;

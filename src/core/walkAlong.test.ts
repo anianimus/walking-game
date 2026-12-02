@@ -5,7 +5,7 @@ import { Blocks, type Block } from './blocks';
 import type { Piece, PieceKind, WayInput } from './types';
 import { WalkAlong } from './walkAlong';
 
-const lat0 = 52.37, lon0 = 4.88;
+const lat0 = 40.734, lon0 = -74.003;
 const m = metresPerDegree(lat0);
 const lon = (x: number) => lon0 + x / m.lon;
 const lat = (y: number) => lat0 + y / m.lat;

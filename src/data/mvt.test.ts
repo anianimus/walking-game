@@ -185,7 +185,7 @@ describe('encodeTile → decodeTile', () => {
   });
 
   it('round-trips string, integer, float and boolean properties, sharing equal values', () => {
-    const a = { class: 'minor', name: 'Café De Prins — Prinsengracht 124', empty: '', layer: 1, big: 2 ** 40 + 7 };
+    const a = { class: 'minor', name: 'Café Lantern — Bleecker Street 124', empty: '', layer: 1, big: 2 ** 40 + 7 };
     const b = { neg: -2, ratio: 0.1, pi: Math.PI, tiny: -1e-9, yes: true, no: false, zero: 0, layer: 1 };
     const l = roundTrip([
       { type: 1, props: a, parts: [[1, 1]] },

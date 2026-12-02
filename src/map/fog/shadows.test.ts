@@ -109,7 +109,7 @@ describe('packEdges', () => {
 describe('m2uAtWmY', () => {
   it('is 1 at the equator and 1 / cos(lat) elsewhere', () => {
     expect(m2uAtWmY(EARTH_CIRCUMFERENCE_M / 2)).toBeCloseTo(1, 12);
-    const lat = 52.37, s = Math.sin((lat * Math.PI) / 180);
+    const lat = 40.7336, s = Math.sin((lat * Math.PI) / 180);
     const y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * EARTH_CIRCUMFERENCE_M;
     expect(m2uAtWmY(y)).toBeCloseTo(1 / Math.cos((lat * Math.PI) / 180), 9);
   });

@@ -133,22 +133,22 @@ describe('declinationDeg against the official WMM2025 test values', () => {
 });
 
 describe('declinationDeg in the demo city', () => {
-  it('is a little east in Amsterdam', () => {
-    const d = declinationDeg(52.37, 4.88, 2026.9);
-    expect(d).toBeGreaterThan(1);
-    expect(d).toBeLessThan(4);
+  it('is about 12° west in New York', () => {
+    const d = declinationDeg(40.7336, -74.0028, 2026.9);
+    expect(d).toBeGreaterThan(-14);
+    expect(d).toBeLessThan(-11);
   });
   it('defaults to ground level', () => {
-    expect(declinationDeg(52.37, 4.88, 2026.9)).toBe(declinationDeg(52.37, 4.88, 2026.9, 0));
+    expect(declinationDeg(40.7336, -74.0028, 2026.9)).toBe(declinationDeg(40.7336, -74.0028, 2026.9, 0));
   });
 });
 
 describe('declinationDeg outside the model years', () => {
   it('keeps the 2030 value after the model expires', () => {
-    expect(declinationDeg(52.37, 4.88, 2034.2)).toBe(declinationDeg(52.37, 4.88, 2030));
+    expect(declinationDeg(40.7336, -74.0028, 2034.2)).toBe(declinationDeg(40.7336, -74.0028, 2030));
   });
   it('uses the 2025 value before the epoch', () => {
-    expect(declinationDeg(52.37, 4.88, 2019)).toBe(declinationDeg(52.37, 4.88, 2025));
+    expect(declinationDeg(40.7336, -74.0028, 2019)).toBe(declinationDeg(40.7336, -74.0028, 2025));
   });
   it('stays finite at the poles and the antimeridian', () => {
     for (const [lat, lon] of [[90, 0], [-90, 0], [0, 180], [0, -180]]) {

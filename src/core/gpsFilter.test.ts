@@ -3,7 +3,7 @@ import { metresPerDegree } from '../geo/geo';
 import { lightRadius, newFilterState, stepFilter, type FilterState, type Verdict } from './gpsFilter';
 import type { Fix } from './types';
 
-const lat0 = 52.37, lon0 = 4.88;
+const lat0 = 40.734, lon0 = -74.003;
 const m = metresPerDegree(lat0);
 const fix = (x: number, y: number, tSec: number, acc = 8, speed: number | null = null): Fix => ({
   lon: lon0 + x / m.lon, lat: lat0 + y / m.lat, acc, t: tSec * 1000, speed,

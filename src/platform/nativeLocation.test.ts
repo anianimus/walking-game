@@ -20,7 +20,7 @@ class FakeTracker {
 
   /** A fix taken at second `s`. */
   record(s: number): RawFix {
-    const raw: RawFix = [4.88 + s * 1e-5, 52.37, 5, s * 1000, 1.3, 90];
+    const raw: RawFix = [-74.0028 + s * 1e-5, 40.7336, 5, s * 1000, 1.3, 90];
     this.journal.push(raw);
     if (this.live) for (const l of this.fixListeners) l({ seq: this.journal.length - 1, fix: raw });
     return raw;
@@ -166,7 +166,7 @@ describe('native location (iPhone app)', () => {
   it('after a reload mid-walk, carries on after the last fix the page had saved', async () => {
     const tracker = new FakeTracker();
     tracker.walk = 'w1';
-    for (let s = 1; s <= 20; s++) tracker.journal.push([4.88, 52.37, 5, s * 1000, null, null]);
+    for (let s = 1; s <= 20; s++) tracker.journal.push([-74.0028, 40.7336, 5, s * 1000, null, null]);
     const t = setup({ tracker, walk: 'w1', since: 12_000 });
     await settle();
     expect(t.seconds()).toEqual([13, 14, 15, 16, 17, 18, 19, 20]);
@@ -178,7 +178,7 @@ describe('native location (iPhone app)', () => {
   it('a new walk starts from nothing', async () => {
     const tracker = new FakeTracker();
     tracker.walk = 'old';
-    tracker.journal.push([4.88, 52.37, 5, 1000, null, null]);
+    tracker.journal.push([-74.0028, 40.7336, 5, 1000, null, null]);
     const t = setup({ tracker, walk: 'new' });
     await settle();
     expect(t.got).toEqual([]);

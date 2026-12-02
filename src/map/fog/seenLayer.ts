@@ -678,7 +678,7 @@ void main() {
 // ---- Seen houses in chunks: culling, and removal that stays local ----
 
 /**
- * Side of a chunk of seen houses, WM units (≈ 300 m at Amsterdam). A house belongs to the chunk
+ * Side of a chunk of seen houses, WM units (≈ 380 m in New York). A house belongs to the chunk
  * under the middle of its box; a chunk is what culling skips and what a compaction repacks.
  */
 export const MOON_CHUNK_WM = 500;

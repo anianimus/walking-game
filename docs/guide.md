@@ -3,7 +3,8 @@
 ## The demo in a browser
 
 Only the iPhone app records real walks (ADR 0013).
-In any browser, Mr Sparkles is a demo: Start walks a scripted route through the Jordaan in Amsterdam and never asks for your location.
+In any browser, Mr Sparkles is a demo: Start walks a scripted loop through the West Village in New York and never asks for your location.
+After the loop the demo walk never stops: at the end of each block it takes the next one, an unlit one when there is one (ADR 0020).
 Run `npm run dev` and open **http://localhost:5173**, or **http://localhost:5173/?sim=fast** for 10× speed.
 The demo keeps its own records, apart from real walks, and keeps the screen on while it walks.
 Real walks recorded in a browser before it became the demo stay in that browser's storage, and the app no longer shows them.

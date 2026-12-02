@@ -5,8 +5,8 @@ import { decodeTile, encodeTile } from './mvt';
 import type { MvtFeatureInput } from './mvt';
 import { TILE_LAYERS, classify, clipLine, clipRing, isLandmark, parseTile } from './tileParse';
 
-// A z14 tile over the Jordaan in Amsterdam. One tile unit is about 0.36 m there.
-const Z = 14, X = 8414, Y = 5383, EXT = 4096;
+// A z14 tile over the West Village in New York. One tile unit is about 0.45 m there.
+const Z = 14, X = 4823, Y = 6158, EXT = 4096;
 
 type Props = Record<string, string | number | boolean>;
 const line = (cls: string, pts: number[], props: Props = {}): MvtFeatureInput => ({
@@ -345,17 +345,17 @@ describe('parseTile sidewalks and crossings', () => {
     const { ways } = parse({
       roads: [
         line('minor', [500, 2000, 3500, 2000]),
-        path('footway', [600, 2020, 3400, 2020]), // 7 m beside the road: a sidewalk
-        path('cycleway', [600, 1975, 3400, 1972]), // 9 m on the other side: a cycle track
-        path('footway', [1500, 1965, 1500, 2035]), // 25 m straight across the road: a crossing
+        path('footway', [600, 2016, 3400, 2016]), // 7 m beside the road: a sidewalk
+        path('cycleway', [600, 1980, 3400, 1978]), // 9 m on the other side: a cycle track
+        path('footway', [1500, 1972, 1500, 2028]), // 25 m straight across the road: a crossing
         path('footway', [500, 3600, 3500, 3900]), // through a park
-        path('footway', [500, 2020, 1500, 2020, 1500, 3500]), // beside the road, then away from it
+        path('footway', [500, 2016, 1500, 2016, 1500, 3500]), // beside the road, then away from it
       ],
     });
     // Only the stretch away from the road is left of the last one.
     expect(edges(ways, 'footway')).toEqual([
       [[500, 3600], [3500, 3900]],
-      [[1500, 2020], [1500, 3500]],
+      [[1500, 2016], [1500, 3500]],
     ]);
     expect(edges(ways, 'cycleway')).toEqual([]);
     // Neither the sidewalks nor the crossing cut the road.
@@ -378,10 +378,10 @@ describe('parseTile sidewalks and crossings', () => {
       roads: [
         line('minor', [500, 2000, 3500, 2000]),
         // 3 m of it run 5 m from the road, the rest is far away.
-        path('footway', [1000, 3000, 1000, 2015, 1030, 2015, 1030, 3000]),
+        path('footway', [1000, 3000, 1000, 2012, 1024, 2012, 1024, 3000]),
       ],
     });
-    expect(edges(ways, 'footway')).toEqual([[[1000, 3000], [1030, 3000]]]);
+    expect(edges(ways, 'footway')).toEqual([[[1000, 3000], [1024, 3000]]]);
   });
 
   it('keeps a long footway across a road, and cuts both where they cross', () => {
@@ -414,13 +414,13 @@ describe('parseTile names', () => {
       roads: [line('secondary', [500, 2000, 3500, 2000]), line('minor', [2000, 500, 2000, 3500])],
       names: [
         // Name lines have their own vertices, a unit or two off the street.
-        label('Haarlemmerstraat', 'secondary', [480, 2001, 1200, 2002, 2000, 2001]),
-        label('Haarlemmerdijk', 'secondary', [2000, 2001, 2900, 1999, 3520, 2000]),
-        label('Prinsengracht', 'minor', [2001, 480, 2002, 3520]),
+        label('Hudson Street', 'secondary', [480, 2001, 1200, 2002, 2000, 2001]),
+        label('Eighth Avenue', 'secondary', [2000, 2001, 2900, 1999, 3520, 2000]),
+        label('Christopher Street', 'minor', [2001, 480, 2002, 3520]),
       ],
     });
-    expect(namesOf(ways, 'secondary')).toEqual(['Haarlemmerstraat', 'Haarlemmerdijk']);
-    expect(namesOf(ways, 'minor')).toEqual(['Prinsengracht', 'Prinsengracht']);
+    expect(namesOf(ways, 'secondary')).toEqual(['Hudson Street', 'Eighth Avenue']);
+    expect(namesOf(ways, 'minor')).toEqual(['Christopher Street', 'Christopher Street']);
   });
 
   it('does not hand a cross street name to a short block between two named cross streets', () => {
@@ -429,8 +429,8 @@ describe('parseTile names', () => {
       line('minor', [1560, 1500, 1560, 2500]), // 22 m further
     ];
     const crossNames = [
-      label('Eerste Tuindwarsstraat', 'minor', [1500, 1480, 1500, 2520]),
-      label('Tweede Tuindwarsstraat', 'minor', [1560, 1480, 1560, 2520]),
+      label('Perry Street', 'minor', [1500, 1480, 1500, 2520]),
+      label('Charles Street', 'minor', [1560, 1480, 1560, 2520]),
     ];
     const along = (ways: WayInput[]) =>
       ways.filter((w) => ends(w).every(([, v]) => v === 2000)).sort(byStart).map((w) => w.name);
@@ -440,17 +440,17 @@ describe('parseTile names', () => {
     const unnamed = parse({ roads: [line('minor', [500, 2000, 3500, 2000]), ...cross], names: crossNames });
     expect(along(unnamed.ways)).toEqual([null, null, null]);
     expect(across(unnamed.ways)).toEqual([
-      'Eerste Tuindwarsstraat',
-      'Eerste Tuindwarsstraat',
-      'Tweede Tuindwarsstraat',
-      'Tweede Tuindwarsstraat',
+      'Perry Street',
+      'Perry Street',
+      'Charles Street',
+      'Charles Street',
     ]);
 
     const named = parse({
       roads: [line('minor', [500, 2000, 3500, 2000]), ...cross],
-      names: [...crossNames, label('Westerstraat', 'minor', [500, 2001, 3500, 2001])],
+      names: [...crossNames, label('West 4th Street', 'minor', [500, 2001, 3500, 2001])],
     });
-    expect(along(named.ways)).toEqual(['Westerstraat', 'Westerstraat', 'Westerstraat']);
+    expect(along(named.ways)).toEqual(['West 4th Street', 'West 4th Street', 'West 4th Street']);
   });
 
   it('matches names by class, by subclass for paths, and only close by', () => {
@@ -462,13 +462,13 @@ describe('parseTile names', () => {
         line('minor', [500, 3800, 3500, 3800]),
       ],
       names: [
-        label('Lindengracht', 'path', [500, 1001, 3500, 1001], { subclass: 'pedestrian' }),
-        label('Bloemgracht', 'minor', [500, 2001, 3500, 2001]), // another class than the street
-        label('Groenpad', 'path', [500, 3001, 3500, 3001], { subclass: 'cycleway' }), // another subclass
-        label('Egelantiersgracht', 'minor', [500, 3810, 3500, 3810]), // 3.6 m off: too far
+        label('Jane Street', 'path', [500, 1001, 3500, 1001], { subclass: 'pedestrian' }),
+        label('Bleecker Street', 'minor', [500, 2001, 3500, 2001]), // another class than the street
+        label('Garden Walk', 'path', [500, 3001, 3500, 3001], { subclass: 'cycleway' }), // another subclass
+        label('Bank Street', 'minor', [500, 3810, 3500, 3810]), // 3.6 m off: too far
       ],
     });
-    expect(ways.find((w) => w.highway === 'pedestrian')).toMatchObject({ name: 'Lindengracht', kind: 'road' });
+    expect(ways.find((w) => w.highway === 'pedestrian')).toMatchObject({ name: 'Jane Street', kind: 'road' });
     expect(namesOf(ways, 'tertiary')).toEqual([null]);
     expect(namesOf(ways, 'footway')).toEqual([null]);
     expect(namesOf(ways, 'minor')).toEqual([null]);
@@ -478,11 +478,11 @@ describe('parseTile names', () => {
     const { ways } = parse({
       roads: [line('minor', [1000, 2000, 2000, 2000]), line('minor', [1000, 3000, 2000, 3000])],
       names: [
-        label('Lijnbaansgracht', 'minor', [1000, 2001, 1300, 2001]), // the first 30 %
-        label('Marnixstraat', 'minor', [1000, 3001, 1600, 3001]), // the first 60 %
+        label('Greenwich Street', 'minor', [1000, 2001, 1300, 2001]), // the first 30 %
+        label('Barrow Street', 'minor', [1000, 3001, 1600, 3001]), // the first 60 %
       ],
     });
-    expect(namesOf(ways, 'minor')).toEqual([null, 'Marnixstraat']);
+    expect(namesOf(ways, 'minor')).toEqual([null, 'Barrow Street']);
   });
 
   it('ignores a name line that crosses the edge at an angle, like a bridge passing over it', () => {
@@ -491,11 +491,11 @@ describe('parseTile names', () => {
         line('minor', [1000, 2000, 1030, 2000]), // an 11 m stub
         line('minor', [515, 1500, 1515, 2500], { brunnel: 'bridge', layer: 1 }),
       ],
-      names: [label('Torensluis', 'minor', [515, 1500, 1515, 2500], { brunnel: 'bridge', layer: 1 })],
+      names: [label('Gay Street', 'minor', [515, 1500, 1515, 2500], { brunnel: 'bridge', layer: 1 })],
     });
     const stub = ways.find((w) => ends(w)[0][0] === 1000)!;
     expect(stub.name).toBeNull();
-    expect(ways.filter((w) => w.name === 'Torensluis')).toHaveLength(1);
+    expect(ways.filter((w) => w.name === 'Gay Street')).toHaveLength(1);
   });
 });
 
@@ -551,10 +551,10 @@ describe('parseTile houses', () => {
       ],
     });
     expect(houses.map((h) => h.id)).toEqual([
-      'h8414.5383.550.550',
-      'h8414.5383.802.502',
-      'h8414.5383.1025.525',
-      'h8414.5383.1125.525',
+      'h4823.6158.550.550',
+      'h4823.6158.802.502',
+      'h4823.6158.1025.525',
+      'h4823.6158.1125.525',
     ]);
     const [court, small, plain, withHole] = houses;
     expect(court.holes).toHaveLength(1);
@@ -592,9 +592,9 @@ const town: Scene = {
     { type: 2, props: { class: 'path', subclass: 'cycleway' }, parts: [[500, 500, 1500, 600], [1500, 600, 1700, 1500]] },
   ],
   names: [
-    label('Westerstraat', 'secondary', [-40, 2001, 4140, 2011]),
-    label('Tichelstraat', 'minor', [2001, -50, 2001, 2000]),
-    label('Karthuizersstraat', 'path', [2200, 3001, 3900, 3101], { subclass: 'pedestrian' }),
+    label('West 4th Street', 'secondary', [-40, 2001, 4140, 2011]),
+    label('Morton Street', 'minor', [2001, -50, 2001, 2000]),
+    label('Commerce Street', 'path', [2200, 3001, 3900, 3101], { subclass: 'pedestrian' }),
   ],
   buildings: [
     building([outer(-30, 100, 40, 160)]),
@@ -610,8 +610,8 @@ describe('parseTile ids', () => {
     const b = parse(town);
     expect(a.ways.length).toBeGreaterThan(8);
     expect(b).toEqual(a);
-    for (const w of a.ways) expect(w.id).toMatch(/^8414\.5383\.[0-9a-z]+(\.\d+)?$/);
-    for (const h of a.houses) expect(h.id).toMatch(/^h8414\.5383\.\d+\.\d+(\.\d+)?$/);
+    for (const w of a.ways) expect(w.id).toMatch(/^4823\.6158\.[0-9a-z]+(\.\d+)?$/);
+    for (const h of a.houses) expect(h.id).toMatch(/^h4823\.6158\.\d+\.\d+(\.\d+)?$/);
   });
 
   it('keeps the ids of edges whose geometry did not change', () => {
@@ -633,8 +633,8 @@ describe('parseTile ids', () => {
     expect(new Set(houses.map((h) => h.id)).size).toBe(houses.length);
     const dupes = ways.filter((w) => w.highway === 'footway' && ends(w)[0][0] === 3200);
     expect(dupes.map((w) => w.id)).toEqual([dupes[0].id, `${dupes[0].id}.1`]);
-    const twins = houses.filter((h) => h.id.startsWith('h8414.5383.1525.275'));
-    expect(twins.map((h) => h.id)).toEqual(['h8414.5383.1525.275', 'h8414.5383.1525.275.1']);
+    const twins = houses.filter((h) => h.id.startsWith('h4823.6158.1525.275'));
+    expect(twins.map((h) => h.id)).toEqual(['h4823.6158.1525.275', 'h4823.6158.1525.275.1']);
   });
 });
 
@@ -681,7 +681,7 @@ describe('parseTile coordinates', () => {
         path('footway', [600, 2020, 2900, 2020]),
         path('footway', [500, 3600, 3500, 3900]),
       ],
-      names: [label('Westerstraat', 'secondary', [500, 2001, 3500, 2001]), label('Tichelstraat', 'minor', [2001, 800, 2001, 2000])],
+      names: [label('West 4th Street', 'secondary', [500, 2001, 3500, 2001]), label('Morton Street', 'minor', [2001, 800, 2001, 2000])],
       buildings: [building([outer(1000, 1000, 1200, 1200), hole(1050, 1050, 1100, 1100)])],
     };
     const double = (f: MvtFeatureInput): MvtFeatureInput => ({ ...f, parts: f.parts.map((p) => p.map((v) => v * 2)) });
@@ -704,12 +704,12 @@ describe('parseTile coordinates', () => {
 describe('parseTile places', () => {
   const street: Scene = {
     pois: [
-      poi('cafe', 'cafe', 'Cafe Walvis', [1000, 1000]),
-      poi('shop', 'convenience', 'Spar', [1200, 1000], { rank: 3 }),
-      poi('place_of_worship', 'christian', 'Noorderkerk', [2000, 1500], { rank: 1, 'name:latin': 'Noorderkerk', 'name:en': 'North Church' }),
+      poi('cafe', 'cafe', 'Cafe Lantern', [1000, 1000]),
+      poi('shop', 'convenience', 'Sheridan Deli', [1200, 1000], { rank: 3 }),
+      poi('place_of_worship', 'christian', 'North Chapel', [2000, 1500], { rank: 1, 'name:latin': 'North Chapel', 'name:en': 'North Chapel Hall' }),
       poi('shop', 'gift', 'Магазин', [2100, 1500], { 'name:latin': 'Magazin' }),
       // Not landmarks, unnamed, or not a point.
-      poi('bus', 'bus_stop', 'Westermarkt', [1100, 1000]),
+      poi('bus', 'bus_stop', 'Sheridan Square', [1100, 1000]),
       poi('shop', 'beauty', 'Nails', [1300, 1000]),
       poi('cafe', 'cafe', '', [1400, 1000]),
       poi('cafe', 'cafe', '   ', [1450, 1000]),
@@ -723,14 +723,15 @@ describe('parseTile places', () => {
   it('keeps named landmark points with their class and rank, at their spot', () => {
     const { places } = parse(street);
     expect(byName(places).map((p) => [p.name, p.cls, p.rank])).toEqual([
-      ['Cafe Walvis', 'cafe', 10],
+      ['Cafe Lantern', 'cafe', 10],
       ['Magazin', 'shop', 10],
-      ['Noorderkerk', 'place_of_worship', 1],
-      ['Spar', 'shop', 3],
+      ['North Chapel', 'place_of_worship', 1],
+      ['Sheridan Deli', 'shop', 3],
     ]);
-    const walvis = places.find((p) => p.name === 'Cafe Walvis')!;
-    expect(unit(walvis.lon, walvis.lat)).toEqual([1000, 1000]);
-    expect(walvis.bbox).toEqual([walvis.lon, walvis.lat, walvis.lon, walvis.lat]);
+    const lantern = places.find((p) => p.name === 'Cafe Lantern')!;
+    // Places keep six decimals, a fifth of a tile unit: compare whole units.
+    expect(unit(lantern.lon, lantern.lat).map(Math.round)).toEqual([1000, 1000]);
+    expect(lantern.bbox).toEqual([lantern.lon, lantern.lat, lantern.lon, lantern.lat]);
     const [w, s, e, n] = tileToBBox(X, Y, Z);
     for (const p of places) {
       expect(p.lon).toBeGreaterThan(w);
@@ -749,19 +750,19 @@ describe('parseTile places', () => {
     const again = parse({ pois: street.pois!.map(double), extent: 2 * EXT });
     expect(again.places.map((p) => p.id)).toEqual(places.map((p) => p.id));
     // Other features coming and going leave them alone.
-    const more = parse({ ...town, pois: [poi('bakery', 'bakery', 'Bbrood', [3000, 3000]), ...street.pois!] });
-    expect(more.places.map((p) => p.id)).toEqual([expect.stringMatching(/^p:bakery:Bbrood:/), ...places.map((p) => p.id)]);
+    const more = parse({ ...town, pois: [poi('bakery', 'bakery', 'Bagelry', [3000, 3000]), ...street.pois!] });
+    expect(more.places.map((p) => p.id)).toEqual([expect.stringMatching(/^p:bakery:Bagelry:/), ...places.map((p) => p.id)]);
   });
 
   it('takes every point of a multipoint and drops repeats of the same place', () => {
     const { places } = parse({
       pois: [
-        poi('fast_food', 'fast_food', 'Putka', [500, 500, 3500, 3500]),
-        poi('fast_food', 'fast_food', 'Putka', [500, 500]),
-        poi('bakery', 'bakery', 'Putka', [500, 500]),
+        poi('fast_food', 'fast_food', 'Corner Slice', [500, 500, 3500, 3500]),
+        poi('fast_food', 'fast_food', 'Corner Slice', [500, 500]),
+        poi('bakery', 'bakery', 'Corner Slice', [500, 500]),
       ],
     });
-    expect(places.map((p) => [p.cls, unit(p.lon, p.lat)])).toEqual([
+    expect(places.map((p) => [p.cls, unit(p.lon, p.lat).map(Math.round)])).toEqual([
       ['fast_food', [500, 500]],
       ['fast_food', [3500, 3500]],
       ['bakery', [500, 500]],
