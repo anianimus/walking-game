@@ -284,6 +284,17 @@
          screen readers, and shows when it has keyboard focus. */
       .wl-card:not(.wl-summary) .wl-go:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .wl-card:not(.wl-summary)::before { opacity: 0; }
+      /* The one line before a walk: how to start it, "Click" where there is a mouse. */
+      .wl-tap { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-align: center; color: var(--muted); }
+      .wl-tap__click, .wl-summary .wl-tap { display: none; }
+      @media (pointer: fine) {
+        .wl-tap__tap { display: none; }
+        .wl-tap__click { display: inline; }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .wl-tap { animation: wl-breathe 3.2s ease-in-out infinite; }
+      }
+      @keyframes wl-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
       .wl-go:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 10px 36px rgba(150, 146, 230, 0.34); }
       .wl-go:active { transform: scale(0.98); background: #f6f4ff; }
       .wl-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -539,6 +550,7 @@
         </section>
 
         <p class="wl-msg" id="wl-msg" role="alert" hidden></p>
+        <p class="wl-tap" aria-hidden="true"><span class="wl-tap__tap">Tap</span><span class="wl-tap__click">Click</span> anywhere to start</p>
         <button class="wl-go" id="wl-go" type="button">Light up the city</button>
         <p class="wl-fine">
           <span class="wl-fine__credit">

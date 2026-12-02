@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/start.jpg" width="250" alt="The start screen: Mr Sparkles shines his flashlight into the fog over the West Village, his trail lit behind him, and no text or button: a tap anywhere starts the walk.">
+  <img src="docs/images/start.jpg" width="250" alt="The start screen: Mr Sparkles shines his flashlight into the fog over the West Village, his trail lit behind him, and the hint Tap anywhere to start.">
   <img src="docs/images/walk.jpg" width="250" alt="Mid-walk: Mr Sparkles floats up West 4th Street in the dark city, the streets he walked glow, and the houses beside them have their windows lit.">
   <img src="docs/images/stats.jpg" width="250" alt="A tap on the map shows the walk so far in three numbers, time, distance and steps, with a button to end the walk.">
 </p>
@@ -34,7 +34,7 @@ Mr Sparkles is a small walking motivator.
 Your city starts in fog, and every street you walk lights up with its houses and its name.
 The light stays, so each walk shows you where you have not been yet.
 
-Open it and you get one start screen with no words and no button: tap anywhere to start walking.
+Open it and you get one start screen with no button, only a hint: tap anywhere to start walking.
 The first time, Mr Sparkles waits there in the fog: drag him around and the streets he passes light up.
 After that it is just the map: you, a beam of light ahead of you, and the fog.
 
