@@ -3,7 +3,7 @@
 ## The demo in a browser
 
 Only the iPhone app records real walks (ADR 0013).
-In any browser, Mr Sparkles is a demo: Start walks a scripted loop through the West Village in New York and never asks for your location.
+In any browser, Mr Sparkles is a demo: Start walks a scripted loop through the West Village in New York and reads nothing live from the phone: it never asks for your location or motion access, and its beam follows the demo walk, not the compass (ADR 0027).
 After the loop the demo walk never stops: at the end of each block it takes the next one, an unlit one when there is one (ADR 0021).
 Once a street is lit, a walk skips the loop and wanders from its start, so each walk takes another way (ADR 0025).
 In the demo, the settings sheet has "Clear lit streets", which starts the demo dark again.
@@ -142,7 +142,8 @@ The app asks only for *While Using* permission: a walk you started counts as usi
   The landmarks (shops, cafés, churches from the tiles' `poi` layer) visible from where you stood are remembered too, but the map does not show them.
   Walked still means a moon tint; seen never lights a street.
 - **Look around.**
-  The beam follows the compass (`deviceorientation`; in Safari on iPhone the Start tap asks for motion access) while you stand or turn the phone, and the way you walk while you walk.
+  In the iPhone app, the beam follows the compass (`deviceorientation`) while you stand or turn the phone, and the way you walk while you walk.
+  The demo has no compass: its beam follows the way the demo walk goes (ADR 0027).
   Stretches recorded with the screen locked are looked at the way you walked them.
 
 Why each of these is built this way is in the [decision records](adr/README.md).

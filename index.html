@@ -203,14 +203,14 @@
         transition: opacity 0.9s ease;
       }
 
-      /* ---- Before every walk: Mr Sparkles in the fog (ADR 0012, ADR 0027) ----
+      /* ---- Before every walk: Mr Sparkles in the fog (ADR 0012, ADR 0028) ----
          He wanders over a fogged picture of the demo city, a drag moves him, and where he has been
          stays lit. The script at the end of the body brings it to life; before it runs he floats in
          the night with his flashlight on. */
       .wl-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; touch-action: none; cursor: grab; }
       .wl-scene:active { cursor: grabbing; }
       /* He covers your map before every walk, in the app and the demo alike; the summary after a
-         walk shows the map (ADR 0027). */
+         walk shows the map (ADR 0028). */
       .wl-splash:has(.wl-summary) .wl-scene { display: none; }
       /* At two thirds of the capture's pixels the blocks read as blocks; --cx/--cy is where he wanders. */
       .wl-scene[data-live] { background: #15152e url(/welcome.jpg) no-repeat calc(var(--cx) - 260px) calc(var(--cy) - 300px) / 520px auto; }
@@ -627,9 +627,10 @@
         go.addEventListener('click', function () {
           // Turn the phone to look around: on iPhone the compass needs permission, which a page
           // may only ask for in a tap, so it asks on every Start tap until it has it (the iPhone
-          // app grants it without asking). The demo's beam follows it too. Its answer: B.orient.
+          // app grants it without asking). The demo reads nothing live from the phone and never
+          // asks (ADR 0027). Its answer: B.orient.
           var DOE = window.DeviceOrientationEvent;
-          if (B.orient !== 'granted' && DOE && typeof DOE.requestPermission === 'function') {
+          if (!B.sim && B.orient !== 'granted' && DOE && typeof DOE.requestPermission === 'function') {
             try {
               DOE.requestPermission().then(
                 function (s) {

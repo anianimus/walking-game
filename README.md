@@ -63,7 +63,7 @@ A street you walk only part of still shows where you went.
 
 Your light stops at walls and spills between houses.
 Whatever it touches, such as a square at the end of the street or a shop on the corner, stays **moonlit**: blue roofs and a faint name.
-Turn the phone to look around: the beam follows the compass.
+Turn the phone to look around: in the iPhone app, the beam follows the compass.
 
 ## Only real walking counts
 
@@ -88,7 +88,7 @@ The summary shows the same three numbers and the streets you lit.
 **On iPhone**, Mr Sparkles walks for real, with the screen locked too.
 [Run it from Xcode](docs/guide.md#run-it-from-xcode) with a free Apple Account.
 
-**In any browser**, **https://annvaskovska.github.io/walking-game/?sim=fast** is a demo: Mr Sparkles walks the West Village in New York for you at 10× speed, on and on, and never asks for your location.
+**In any browser**, **https://annvaskovska.github.io/walking-game/?sim=fast** is a demo: Mr Sparkles walks the West Village in New York for you at 10× speed, on and on, and reads nothing live from your phone: no location and no compass.
 
 # Use
 
