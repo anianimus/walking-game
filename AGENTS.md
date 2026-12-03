@@ -79,7 +79,7 @@ Every change keeps these invariants:
 
 ## Layout
 
-- `src/core/`: pure logic, each module with its test: GPS filter, motion, walked-along rule, blocks, progress, walk stats, walls and line of sight, seen memory, heading, standing still.
+- `src/core/`: pure logic, each module with its test: GPS filter, motion, walked-along rule, blocks, progress, walk stats, walls and line of sight, seen memory, heading, standing still, riding and signal.
 - `src/geo/`: geometry, pieces, spatial index.
 - `src/data/`: tile decoder and parser, tile source, street graph. `tileUrl.ts` is the one place the tile URL lives.
 - `src/platform/`: the iPhone app's location, the demo walk, wake lock, storage, compass.

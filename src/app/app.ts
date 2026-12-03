@@ -3,6 +3,7 @@ import type { Block } from '../core/blocks';
 import { newFilterState, stepFilter, type FilterState } from '../core/gpsFilter';
 import { Motion } from '../core/motion';
 import { Progress, toStoredHouse, toStoredLit } from '../core/progress';
+import { RideSignal } from '../core/rideSignal';
 import { Stand } from '../core/stand';
 import { estimateSteps, formatDistance, formatDurationWords } from '../core/stats';
 import type { Building, Fix, LitHouse, LitPiece, Piece, WalkRecord } from '../core/types';
@@ -67,11 +68,7 @@ const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
 const STALE_WALK_MS = 3 * 3600_000;
 /** How long Start waits for your first position before showing the map anyway. */
 const FIRST_FIX_WAIT_MS = 8000;
-/**
- * Mr Sparkles' moods (ADR 0032): he rides until a walked step, or this long without a fast one;
- * his bubble stays up this long (ms).
- */
-const RIDE_HOLD_MS = 60_000;
+/** How long Mr Sparkles' bubble stays up (ms, ADR 0032). */
 const SAY_MS = 6000;
 const DEG = Math.PI / 180;
 
@@ -179,11 +176,9 @@ export async function startApp(): Promise<void> {
   let here: Fix | null = null;
   let stopWatch: (() => void) | null = null;
   let ready = false;
-  let weakSince = 0;
-  /** When the filter last said a vehicle (0: not riding), a weak or lost signal, and his mood. */
-  let rodeAt = 0;
-  let signal: 'weak' | 'lost' | null = null;
+  /** What Mr Sparkles says (ADR 0032): riding, a weak or lost signal, standing still. */
   let mood: Mood | null = null;
+  const rideSignal = new RideSignal();
   const stand = new Stand();
   let sayPos = '';
   let revealTimer = 0;
@@ -517,7 +512,6 @@ export async function startApp(): Promise<void> {
   function onFix(fix: Fix): void {
     here = fix;
     toasts.clear('gps');
-    if (signal === 'lost') signal = null;
     if (!view.isArmed) view.arm();
     tiles.ensureAround(fix.lon, fix.lat);
     savePos(fix);
@@ -531,18 +525,10 @@ export async function startApp(): Promise<void> {
     session.lastFix = fix;
     const { state, verdict } = stepFilter(session.filter, fix);
     session.filter = state;
-    // A weak signal for a while, or riding: Mr Sparkles fades, or takes the tram, and says so.
-    if (verdict.kind === 'reject' && verdict.reason === 'accuracy') {
-      weakSince ||= Date.now();
-      if (Date.now() - weakSince > 8000) signal = 'weak';
-    } else if (verdict.kind !== 'reject') {
-      weakSince = 0;
-      if (signal === 'weak') signal = null;
-    }
-    if (verdict.kind === 'vehicle') rodeAt = Date.now();
-    else if (verdict.kind === 'walk' || Date.now() - rodeAt > RIDE_HOLD_MS) rodeAt = 0;
-    view.puck.riding(rodeAt > 0);
-    view.puck.faint = signal !== null;
+    // Riding, or a weak signal for a while: Mr Sparkles takes the tram, or fades, and says so.
+    rideSignal.fix(fix.t, verdict);
+    view.puck.riding(rideSignal.riding);
+    view.puck.faint = rideSignal.signal !== null;
     stand.fix(fix.speed);
     if (verdict.kind === 'walk') {
       const { from, to } = verdict;
@@ -576,7 +562,7 @@ export async function startApp(): Promise<void> {
     else if (!motion.hasFix) toasts.show('gps', 'Finding you…');
     else {
       // He is on the map: he fades and says so (ADR 0032).
-      signal = 'lost';
+      rideSignal.lost();
       view.puck.faint = true;
     }
   }
@@ -608,9 +594,7 @@ export async function startApp(): Promise<void> {
     view.camera.stop();
     clearTimeout(revealTimer);
     toasts.clear();
-    weakSince = 0;
-    rodeAt = 0;
-    signal = null;
+    rideSignal.reset();
     stand.reset();
     setMood(null);
     view.puck.riding(false);
@@ -831,7 +815,7 @@ export async function startApp(): Promise<void> {
       const standing = stand.frame(f.lon, f.lat, now);
       // Standing, GPS drift no longer walks him: he looks around in his close-up, then dozes off.
       view.puck.set({ lon: f.lon, lat: f.lat, heading: f.heading, walking: f.moving && !standing });
-      setMood(moodOf(rodeAt > 0, signal, standing, (session?.distanceM ?? 0) > 0, view.puck.asleep));
+      setMood(moodOf(rideSignal.riding, rideSignal.signal, standing, (session?.distanceM ?? 0) > 0, view.puck.asleep));
       if (mood) placeSay();
       view.fog.setLantern(light);
       moving = f.moving || light.settling;
