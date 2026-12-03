@@ -155,8 +155,12 @@ export class SettingsSheet {
     const card = s.walker !== this.s.walker;
     this.s = s;
     saveSettings(s);
-    // The start screen shows the walker that class names, as the boot script in index.html sets it.
-    for (const w of Object.keys(WALKERS)) document.documentElement.classList.toggle(`wl-w-${w}`, w === s.walker);
+    // The start screen shows the walker that class names, and his beam as long and as wide as
+    // these variables say, as the boot script in index.html sets them.
+    const html = document.documentElement;
+    for (const w of Object.keys(WALKERS)) html.classList.toggle(`wl-w-${w}`, w === s.walker);
+    html.style.setProperty('--wl-reach', `${s.reachM}px`);
+    html.style.setProperty('--wl-half', `${s.halfDeg}deg`);
     this.onChange(s);
     if (card) this.cards();
     this.draw();

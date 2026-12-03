@@ -122,16 +122,18 @@ The app asks only for *While Using* permission: a walk you started counts as usi
   Standing still, the walker (and so the camera) holds still until GPS noise puts its target more than a pixel away.
   Drawing runs on every display frame while something moves fast, 30 fps at walking pace and 15 fps standing still, when the fog also reuses its light and seen masks while nothing in them changed.
 - **The fog** is drawn on the GPU as one MapLibre custom layer.
-  A half-resolution light mask holds the lit streets, the unlock waves and your beam.
+  A half-resolution light mask holds the lit streets, the unlock waves and your beam, twice: as far as walls let it through, and whole.
   It is composited as ink-blue night fog with slow mist, a thin rim, and your flashlight: a milky beam ahead, with a crisp edge and a thin bright border so it stands out from the seen city.
+  Roofs in the beam catch a soft share of it, a roof whose wall faces you a bright rim, and yards between houses a faint glow, so the beam shows its whole width across the houses (ADR 0026).
   Over it, every lit street gets a thread in one of four moon tints (lilac, periwinkle, rose, mint), picked by the street's name, and its houses take the same tint as their windows come on one by one.
   Every street shows faintly through the fog, so you can see where you could go.
 - **Your walk.**
   The moon button at the top of the start screen opens a sheet that picks who walks, the ghost light, a moon moth or a lantern snail, and how far the flashlight reaches: 70 to 150 m long and 30° to 80° wide, by dragging the corner of a picture of the beam.
   It changes only what you see and remember, never what lights a street, and stays on the phone as `wl-settings` in `localStorage` (ADR 0022).
+  The beam in the start screen's fog scene follows it too, a pixel a metre, through `--wl-reach` and `--wl-half` on `<html>`.
 - **Line of sight.**
   The walls of the houses within your beam's reach plus 30 m (~140 m by default) are gathered around you, and gathered again only after you moved 25 m.
-  On the GPU, every wall facing your light casts an instanced shadow wedge into the lantern channels of the mask, hard where two walls meet and soft at the corners you see round, so the light falls between houses and down side streets, not through them.
+  On the GPU, every wall facing your light casts an instanced shadow wedge into the beam's channel of the mask, hard where two walls meet and soft at the corners you see round, so the light falls between houses and down side streets, not through them.
   If GPS puts you inside a house, the light steps out to the street first.
 - **What you have seen** is kept apart from what you walked.
   A few times a second an angular sweep on the CPU computes what your light reaches (disc around you, cone ahead) and paints it into a persistent raster (zoom-17 tiles, ~0.7 m a texel, in IndexedDB).

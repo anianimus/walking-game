@@ -480,7 +480,8 @@ describe('ShadowCaster', () => {
     for (let r = 0; r < 4; r++) expect(m[12 + r]).toBeCloseTo(matrix[r] * 3 + matrix[4 + r] * -10 + matrix[12 + r], 4);
     const i = calls.findIndex((x) => x.name === 'drawArraysInstanced');
     const before = calls.slice(0, i), after = calls.slice(i);
-    expect(last(before, 'colorMask')!.args).toEqual([false, false, true, true]);
+    // Only A: B keeps the whole cone for the roofs in it (ADR 0026).
+    expect(last(before, 'colorMask')!.args).toEqual([false, false, false, true]);
     expect(last(before, 'blendEquation')!.args).toEqual(['FUNC_ADD']);
     expect(last(before, 'blendFuncSeparate')!.args).toEqual(['ZERO', 'ONE_MINUS_SRC_ALPHA', 'ZERO', 'ONE_MINUS_SRC_ALPHA']);
     expect(last(after, 'colorMask')!.args).toEqual([true, true, true, true]);

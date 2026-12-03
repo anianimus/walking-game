@@ -569,6 +569,12 @@ export class FogLayer implements CustomLayerInterface {
       gl.uniform1f(p.house.u.u_mpp, mpp);
       gl.uniform3fv(p.house.u.u_fills, this.hue.fill);
       gl.uniform3fv(p.house.u.u_windows, this.hue.window);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.maskTex);
+      gl.uniform1i(p.house.u.u_mask, 0);
+      gl.uniform2f(p.house.u.u_vp, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.uniform3fv(p.house.u.u_beam, this.col.beam);
+      gl.uniform1f(p.house.u.u_rimPx, S.RIM_PX * f.dpr);
       gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
     }
 
