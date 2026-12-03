@@ -3,6 +3,7 @@ import { SEEN_TILE, SEEN_Z } from '../../core/seen';
 import { nightTheme, type Theme } from '../../theme';
 import { EARTH_CIRCUMFERENCE_M, hex3, program, type Program } from '../gl';
 import { houseSeed, mercX, mercY } from './geometry';
+import { RIM_PX, ROOF_LIGHT } from './shaders';
 
 /**
  * What you have seen, on the GPU, in two parts:
@@ -580,13 +581,15 @@ flat in vec2 v_house;
 uniform float u_time;
 uniform vec3 u_fill;
 uniform float u_alpha;
+${ROOF_LIGHT}
 out vec4 o;
 void main() {
   float t = clamp((u_time - v_house.y) / ${FADE_GLSL}, 0.0, 1.0);
   float a = u_alpha * (1.0 - (1.0 - t) * (1.0 - t));
   if (a <= 0.0) discard;
   // Neighbouring houses differ a little in tone, so a terrace reads as houses, not one slab.
-  vec3 c = u_fill * (0.84 + 0.32 * fract(v_house.x * 0.7548776));
+  // The beam on the roof: 0.3 as on lit roofs, and the yards' 0.12 this roof covers (ADR 0026).
+  vec3 c = u_fill * (0.84 + 0.32 * fract(v_house.x * 0.7548776)) + roofLight(0.42);
   o = vec4(c * a, a);
 }`;
 
@@ -656,10 +659,10 @@ uniform float u_edgeAlpha;
 uniform vec3 u_facade;
 out vec4 o;
 void main() {
-  // Your light (lantern B, cone A) just outside the wall: lit in front of a wall that faces you,
-  // dark behind a back wall, which sits in its own house's shadow.
+  // Your beam (A) just outside the wall: lit in front of a wall that faces you, dark behind a
+  // back wall, which sits in its own house's shadow.
   vec4 m = textureLod(u_mask, v_look.xy / v_look.w * 0.5 + 0.5, 0.0);
-  float g = smoothstep(0.03, 0.7, max(m.b, m.a)) * u_useMask;
+  float g = smoothstep(0.03, 0.7, m.a) * u_useMask;
   float t = clamp((u_time - v_house.y) / ${FADE_GLSL}, 0.0, 1.0);
   float fade = 1.0 - (1.0 - t) * (1.0 - t);
   // A line thinner than a pixel is drawn a pixel wide and fainter, so it doesn't shimmer.
@@ -1331,13 +1334,13 @@ export class MoonHouses {
   private gpuLen = new Float64Array(3);
   private gpuEnd = new Float64Array(3);
   private broken = false;
-  private col: Record<'fill' | 'edge' | 'facade', [number, number, number]>;
+  private col: Record<'fill' | 'edge' | 'facade' | 'beam', [number, number, number]>;
 
   readonly stats: MoonStats = this.pack.stats;
 
   constructor(private theme: Theme = nightTheme) {
     const s = theme.seen;
-    this.col = { fill: hex3(s.fill), edge: hex3(s.edge), facade: hex3(s.facade) };
+    this.col = { fill: hex3(s.fill), edge: hex3(s.edge), facade: hex3(s.facade), beam: hex3(theme.fog.beam) };
   }
 
   /** A house you have seen: `coords` a closed lon/lat outer ring; it fades in from page time `tOn`. */
@@ -1419,8 +1422,8 @@ export class MoonHouses {
    * - `time`: page seconds (pageTime()), the clock of add()'s `tOn`;
    * - `cssPxUnits`: local units per CSS px (frame().cssPxUnits); the zoom is read from it;
    * - `dpr`: device px per CSS px (frame().dpr);
-   * - `mask`: the fog's half-resolution mask after shadows (B lantern, A cone), drawn with the
-   *   same matrix; null for no facade glow;
+   * - `mask`: the fog's half-resolution mask after shadows (B the whole cone, A the beam walls let
+   *   through), drawn with the same matrix; null for no beam on roofs and no facade glow;
    * - `view`: optional, the view in WM [west, north, east, south]; read off `matrix` when absent.
    *
    * Disables face culling, uses texture unit 0 (left active, with nothing bound) and unbinds its
@@ -1456,6 +1459,12 @@ export class MoonHouses {
     gl.uniform1f(fill.u.u_time, time);
     gl.uniform3fv(fill.u.u_fill, this.col.fill);
     gl.uniform1f(fill.u.u_alpha, s.fillOpacity);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, mask);
+    gl.uniform1i(fill.u.u_mask, 0);
+    gl.uniform2f(fill.u.u_vp, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.uniform3fv(fill.u.u_beam, this.col.beam);
+    gl.uniform1f(fill.u.u_rimPx, RIM_PX * dpr);
     const fr = pack.fillRuns;
     for (let k = 0; k < pack.nFill; k += 2) gl.drawElements(gl.TRIANGLES, fr[k + 1], gl.UNSIGNED_INT, fr[k] * 4);
 

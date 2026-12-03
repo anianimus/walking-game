@@ -3,7 +3,8 @@ import { EARTH_CIRCUMFERENCE_M, program, type Program } from '../gl';
 /**
  * Your light stops at walls: line-of-sight shadows on the GPU, drawn by the fog into its mask
  * right after the lamp. Every wall that faces the light casts a wedge (one instanced quad per
- * wall), and the wedge multiplies the lantern channels (B, A) of the mask down to dark.
+ * wall), and the wedge multiplies the beam's channel (A) of the mask down to dark; B keeps the
+ * whole cone, for the roofs in it (ADR 0026).
  *
  * The look follows the prototype (variant C): light pools in the street, stops at the houses and
  * spills through the gaps between them. A wall's own line stays lit (the shadow starts a step
@@ -174,8 +175,8 @@ void main() {
 }`;
 
 /**
- * How dark one wall makes a pixel, 0..1, written to alpha; the blending multiplies B and A of the
- * mask by (1 - alpha).
+ * How dark one wall makes a pixel, 0..1, written to alpha; the blending multiplies A of the mask
+ * by (1 - alpha).
  *
  * - Sides: e is the distance from the ray through a corner (positive inside the wedge), t the
  *   distance past the corner along it. A hard side is a cut (a hair wider than the wedge, so
@@ -283,7 +284,7 @@ export class ShadowCaster {
   }
 
   /**
-   * Darken the lantern channels (B, A) of the bound mask behind every wall facing the light.
+   * Darken the beam's channel (A) of the bound mask behind every wall facing the light.
    * `matrix`: local units → clip (FogLayer frame().matrix); `ox, oy`: the fog origin in WM;
    * `light`: light position in local units; `reach`: light reach in local units (where the lamp
    * has faded to nothing: nothing past it is drawn); `softness`: lampRadiusM * m2u.
@@ -343,7 +344,7 @@ export class ShadowCaster {
     gl.uniform2f(u.u_wall, WALL_LIT_M * m2u, WALL_DARK_M * m2u);
 
     gl.enable(gl.BLEND);
-    gl.colorMask(false, false, true, true);
+    gl.colorMask(false, false, false, true);
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count);

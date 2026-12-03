@@ -5,9 +5,9 @@
  *    R = how lit each spot is: 1 on a lit street's centre line, falling to 0 at its corridor edge
  *        (house outlines peak at 0.8);
  *    G = the flash running along a street the moment it unlocks;
- *    B = empty: no pool of light around you (ADR 0020);
+ *    B = your beam as if no wall stood in it, which lights the roofs in it (ADR 0026);
  *    A = your beam: the cone of sight ahead of you while you walk.
- *    B and A then go dark behind every wall that faces you (shadows.ts): light stops at walls.
+ *    A then goes dark behind every wall that faces you (shadows.ts): light stops at walls.
  *    A second mask of the same size holds what you have seen (seenLayer.ts), in R.
  * 2. Composite (on screen): fog with drifting mist everywhere the mask is dark, soft edges, a thin
  *    rim, the flash, and your flashlight: a beam that lights up the mist it passes through. Where you have seen, the fog thins and the mist turns
@@ -102,7 +102,7 @@ void main() {
   o = vec4(0.8 * clamp((u_time - v_on) / 0.6, 0.0, 1.0), 0.0, 0.0, 0.0);
 }`;
 
-/** Your cone of sight, into A. Drawn as one quad around your position. */
+/** Your cone of sight, into B and A. Drawn as one quad around your position. */
 export const LAMP_VS = `#version 300 es
 in vec2 a_corner;
 uniform mat4 u_matrix;
@@ -134,7 +134,33 @@ void main() {
   // It starts a few steps ahead of you, so it reads as light thrown forward, not a blob on you.
   float ahead = mix(0.25, 1.0, smoothstep(1.5, 16.0, d));
   float cone = side * reach * ahead * u_cone;
-  o = vec4(0.0, 0.0, 0.0, cone) * u_on;
+  o = vec4(0.0, 0.0, cone, cone) * u_on;
+}`;
+
+/** How wide the rim of a roof whose wall faces the beam is, CSS px. */
+export const RIM_PX = 5;
+
+/**
+ * The beam on a roof, for lit and seen houses (ADR 0026): `roofLight(share)` is a soft share of the
+ * cone the walls do not stop (B), and a bright rim where the ground just outside the roof gets the
+ * beam (A) and the roof does not: the wall there faces you. Needs u_mask (the fog's mask), u_vp
+ * (the drawing buffer's size), u_beam and u_rimPx (the rim's width, device px).
+ */
+export const ROOF_LIGHT = `
+uniform sampler2D u_mask;
+uniform vec2 u_vp;
+uniform vec3 u_beam;
+uniform float u_rimPx;
+vec3 roofLight(float share) {
+  vec2 uv = gl_FragCoord.xy / u_vp;
+  vec4 m = textureLod(u_mask, uv, 0.0);
+  if (m.b <= 0.0) return vec3(0.0);
+  float front = 0.0;
+  for (int k = 0; k < 12; k++) {
+    float t = float(k) * 0.5235988;
+    front = max(front, textureLod(u_mask, uv + vec2(cos(t), sin(t)) * u_rimPx / u_vp, 0.0).a);
+  }
+  return u_beam * m.b * (share + 0.8 * smoothstep(0.1, 0.6, front - m.a));
 }`;
 
 /** Lit houses on screen: dusk fill in their moon tint, windows coming on one by one, fading to a glow when tiny. */
@@ -159,6 +185,7 @@ uniform float u_time;
 uniform float u_mpp;
 uniform vec3 u_fills[4];
 uniform vec3 u_windows[4];
+${ROOF_LIGHT}
 out vec4 o;
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -188,7 +215,8 @@ void main() {
   vec3 wc = mix(u_windows[hue], vec3(1.0), 0.4 * fract(h * 13.7));
   // Neighbouring houses differ a little in tone, so a terrace reads as houses, not one slab.
   vec3 fill = u_fills[hue] * (0.82 + 0.36 * fract(v_house.x * 0.7548776));
-  vec3 c = fill + wc * glow * 0.9;
+  // The composite adds the yards' 0.12 on top, as on the ground around them.
+  vec3 c = fill + wc * glow * 0.9 + roofLight(0.3);
   float a = 0.94 * on;
   o = vec4(c * a, a);
 }`;
@@ -258,6 +286,9 @@ void main() {
   c += u_lamp * m.r * 0.03;
   c += u_beam * beam * (0.15 + 0.08 * n + 0.2 * beam * beam);
   c += u_beam * smoothstep(0.2, 0.5, beam) * (1.0 - smoothstep(0.5, 0.8, beam)) * 0.12;
+
+  // The cone's width over ground the walls shade, faintly, so the beam reads as wide as it is.
+  c += u_beam * max(m.b - m.a, 0.0) * 0.12;
 
   c += u_flash * m.g * 0.9;
   o = vec4(c, a);
