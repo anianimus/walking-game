@@ -10,11 +10,13 @@ import { SIM_ROUTE } from './simRoute';
  * walking speed on a clock that runs `factor` times faster than real time, so fix timestamps
  * still look like walking to the filter. Adds GPS-like noise, an occasional inaccurate fix and
  * one glitch jump to exercise the filters. After the route it wanders block by block, so the
- * walk never stops (ADR 0021). Position survives reloads (sessionStorage).
+ * walk never stops (ADR 0021); once something is lit, a walk wanders from the route's start
+ * instead, so each walk takes another way (ADR 0025). Position survives reloads (sessionStorage).
  */
 
 /** Keeps the app's first name, as the database does (ADR 0011); `-ny` since the demo moved (ADR 0021). */
-const KEY = 'wanderlight-ny';
+export const SIM_KEY = 'wanderlight-ny';
+const KEY = SIM_KEY;
 const WALK_MPS = 1.4;
 /** A block with a point this close to where a leg ends joins it: street lines meet a little apart at some crossings. */
 const JOIN_M = 4;
@@ -27,6 +29,8 @@ interface SimState {
   vNow: number;
   /** The block the walk wanders along, once the route is done; `dist` is along it. */
   leg?: number[];
+  /** This walk's own wander: two walks from the same lit city part ways. */
+  seed?: number;
 }
 
 /** Where to go when a leg ends at lon/lat, heading that way; `r` in [0, 1) picks among equals. */
@@ -89,15 +93,24 @@ function line(pts: readonly number[]) {
   return { pts, cum, total: cum[cum.length - 1] };
 }
 
-/** Walks `route`, then, with `next`, leg after leg from where it ends; without `next` it stops at the end. */
-export function createSimLocation(factor: number, route: readonly number[] = SIM_ROUTE, next?: NextLeg): LocationProvider {
+/**
+ * Walks `route`, then, with `next`, leg after leg from where it ends; without `next` it stops at
+ * the end. With `dark`, a walk takes `route` only while `dark()` holds, and otherwise wanders
+ * from its start.
+ */
+export function createSimLocation(
+  factor: number,
+  route: readonly number[] = SIM_ROUTE,
+  next?: NextLeg,
+  dark?: () => boolean,
+): LocationProvider {
   let saved: SimState | null = null;
   try {
     saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
   } catch {
     saved = null;
   }
-  const state: SimState = saved ?? { dist: 0, step: 0, vNow: Date.now() };
+  const state: SimState = saved ?? { dist: 0, step: 0, vNow: Date.now(), seed: Math.random() * 1000 };
   let path = line(state.leg ?? route);
   let vBase = state.vNow;
   let wBase = Date.now();
@@ -148,11 +161,16 @@ export function createSimLocation(factor: number, route: readonly number[] = SIM
     badge: factor === 1 ? 'SIM' : `SIM ×${factor}`,
     now,
     watch(onFix) {
+      // A walk not yet begun, in a city with lights: no loop again, but a wander from its start.
+      if (next && dark && state.step === 0 && !state.leg && !dark()) {
+        state.leg = [route[0], route[1], route[0], route[1]];
+        path = line(state.leg);
+      }
       const tick = () => {
         if (state.dist >= path.total && next) {
           // At the end of the route or a block: on along the next block, or wait for its tile.
           const p = at(state.dist);
-          const leg = next(p.lon, p.lat, p.heading, rand(state.step + 0.9));
+          const leg = next(p.lon, p.lat, p.heading, rand(state.step + 0.9 + (state.seed ?? 0)));
           if (leg) {
             state.leg = leg;
             state.dist = 0;
@@ -179,6 +197,7 @@ export function createSimLocation(factor: number, route: readonly number[] = SIM
       state.dist = 0;
       state.step = 0;
       state.leg = undefined;
+      state.seed = Math.random() * 1000;
       path = line(route);
       vBase = now();
       wBase = Date.now();

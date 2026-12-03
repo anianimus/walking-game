@@ -36,6 +36,7 @@ The light stays, so each walk shows you where you have not been yet.
 
 Open it and you get one start screen with no button, only a hint: tap anywhere to start walking.
 The first time, Mr Sparkles waits there in the fog: drag him around and the streets he passes light up.
+In the browser demo he waits there before every walk.
 After that it is just the map: you, a beam of light ahead of you, and the fog.
 
 ## Meet Mr Sparkles
