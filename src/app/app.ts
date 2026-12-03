@@ -15,6 +15,7 @@ import { LONG_AGO } from '../map/fog/geometry';
 import { EARTH_CIRCUMFERENCE_M } from '../map/gl';
 import { MapView } from '../map/mapView';
 import { nameLines } from '../map/names';
+import { createCompass } from '../platform/compass';
 import type { LocationError, LocationProvider } from '../platform/location';
 import { isNativeApp } from '../platform/native';
 import { createSimLocation, nextBlock, SIM_KEY, simFactor } from '../platform/simLocation';
@@ -50,7 +51,7 @@ interface Boot {
   sfx: string;
   /** When Start was tapped before the app had loaded (0: not). */
   tapped: number;
-  /** Motion access asked for in the Start tap (iPhone), for the compass. */
+  /** Motion access asked for in the Start tap (iPhone app only), for the compass. */
   orient?: 'granted' | 'denied';
   app: unknown;
 }
@@ -206,7 +207,8 @@ export async function startApp(): Promise<void> {
   for (const p of progress.lit.values()) view.fog.addPiece(p);
   for (const h of progress.houses.values()) view.fog.addHouse(h, LONG_AGO);
   // What you have seen from the streets you walked, moonlit.
-  const sight = new SightController(theme, view, graph, tiles, (id) => progress.houses.has(id));
+  // The demo reads nothing live from the phone: no compass, its beam follows the demo walk (ADR 0027).
+  const sight = new SightController(theme, view, graph, tiles, (id) => progress.houses.has(id), sim ? null : createCompass());
   await sight.load(storage);
   refreshNames(true);
   ready = true;
