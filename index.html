@@ -28,6 +28,7 @@
         var cap = window.Capacitor, sim = !(cap && cap.isNativePlatform && cap.isNativePlatform());
         // The demo walk keeps its own records, apart from real ones.
         var sfx = sim ? '-ny' : '';
+        if (sim) h.classList.add('wl-sim');
         window.__wl = { sim: sim, sfx: sfx, tapped: 0, app: null };
         // Who walks, picked in the settings (ADR 0022): the start screen shows him (src/ui/settings.ts).
         var set = json('wl-settings'), who = set && set.walker;
@@ -209,7 +210,9 @@
          the night with his flashlight on. */
       .wl-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; touch-action: none; cursor: grab; }
       .wl-scene:active { cursor: grabbing; }
-      .wl-has-map .wl-scene { display: none; }
+      /* Behind your own map it hides; the demo shows him before every walk (ADR 0025), and its
+         summary shows the map. */
+      .wl-has-map:not(.wl-sim) .wl-scene, .wl-sim .wl-splash:has(.wl-summary) .wl-scene { display: none; }
       /* At two thirds of the capture's pixels the blocks read as blocks; --cx/--cy is where he wanders. */
       .wl-scene[data-live] { background: #15152e url(/welcome.jpg) no-repeat calc(var(--cx) - 260px) calc(var(--cy) - 300px) / 520px auto; }
       .wl-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -484,6 +487,9 @@
       .wl-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       .wl-set__read { display: flex; align-items: baseline; gap: 18px; margin-top: 12px; font-size: 14px; color: var(--muted); }
       .wl-set__read b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+      .wl-set__clear { width: 100%; height: 46px; border: 1px solid var(--rose); border-radius: 14px; background: transparent; color: #f6d9e4; font-size: 15px; font-weight: 600; transition: background 0.2s ease, color 0.2s ease; }
+      .wl-set__clear[data-armed] { background: var(--rose); color: #1b1a3c; }
+      .wl-set__clear:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
       .wl-set__reset { margin-left: auto; padding: 0; border: 0; background: none; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
       @media (prefers-reduced-motion: reduce) {
         .wl-set, .wl-set__sheet { transition: none; }
@@ -580,6 +586,10 @@
           <input class="wl-sr" id="wl-set-width" type="range" aria-label="Flashlight width" />
         </div>
         <div class="wl-set__read"><span>Reach <b id="wl-set-r">110 m</b></span><span>Width <b id="wl-set-w">54°</b></span><button class="wl-set__reset" id="wl-set-reset" type="button">Reset</button></div>
+        <div id="wl-set-demo" hidden>
+          <p class="wl-set__label">Demo</p>
+          <button class="wl-set__clear" id="wl-set-clear" type="button">Clear lit streets</button>
+        </div>
       </div>
     </div>
 
@@ -641,9 +651,10 @@
       })();
     </script>
     <script>
-      // First open, no map behind yet: Mr Sparkles in the fog (ADR 0012). He wanders until you drag
-      // him; his light thins the fog ahead, and where he has been stays lit until the page reloads.
-      // It lights a picture of the demo city, never the map: nothing here is a walk or is stored.
+      // First open, no map behind yet, and in the demo before every walk: Mr Sparkles in the fog
+      // (ADR 0012, ADR 0025). He wanders until you drag him; his light thins the fog ahead, and where
+      // he has been stays lit until the page reloads. It lights a picture of the demo city, never the
+      // map: nothing here is a walk or is stored.
       (function () {
         var h = document.documentElement, splash = document.getElementById('splash');
         var scene = document.getElementById('wl-scene'), card = splash.querySelector('.wl-card');
@@ -668,8 +679,10 @@
         }
         var W = 0, H = 0, cx = 0, cy = 0, ax = 0, ay = 0, low = 0;
         var x = 0, y = 0, tx = 0, ty = 0, dx = 0, dy = -1, held = -1e9, last = 0, on = false, drawn = false;
+        var sim = window.__wl && window.__wl.sim;
         function visible() {
-          return !h.classList.contains('wl-walking') && !h.classList.contains('wl-has-map');
+          if (h.classList.contains('wl-walking')) return false;
+          return sim ? !card.classList.contains('wl-summary') : !h.classList.contains('wl-has-map');
         }
         // He keeps to the night above the card, wandering around its middle.
         function size() {
@@ -782,7 +795,9 @@
         addEventListener('resize', function () {
           if (W) size();
         });
-        new MutationObserver(wake).observe(h, { attributes: true, attributeFilter: ['class'] });
+        var watch = new MutationObserver(wake);
+        watch.observe(h, { attributes: true, attributeFilter: ['class'] });
+        watch.observe(card, { attributes: true, attributeFilter: ['class'] });
         wake();
       })();
     </script>

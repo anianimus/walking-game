@@ -42,6 +42,13 @@ export class Splash {
     (document.activeElement as HTMLElement | null)?.blur?.();
   }
 
+  /** Nothing of the map shows: no map yet, or, in the demo before a walk, Mr Sparkles in the fog over it (ADR 0025). */
+  get coversMap(): boolean {
+    if (!this.visible) return false;
+    if (html.classList.contains('wl-sim')) return !this.card.classList.contains('wl-summary');
+    return !html.classList.contains('wl-has-map');
+  }
+
   /** The map is drawn behind the screen (there is somewhere to show). */
   overMap(on: boolean): void {
     html.classList.toggle('wl-has-map', on);

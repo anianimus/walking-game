@@ -85,7 +85,7 @@ const HOUSES: number[][] = [];
  * The settings sheet, "Your walk": its markup is in index.html, opened by the moon button on the
  * start screen. The characters are cards; the flashlight is a picture of the beam whose bright
  * corner you drag, up for reach and sideways for width, with two sliders for the keyboard and
- * screen readers.
+ * screen readers. In the demo, it can also clear the lit streets (ADR 0025).
  */
 export class SettingsSheet {
   private el = byId('wl-set');
@@ -100,7 +100,9 @@ export class SettingsSheet {
     private s: Settings,
     private ink: GhostInk,
     private onChange: (s: Settings) => void,
+    onClear?: () => void,
   ) {
+    if (onClear) this.clearer(onClear);
     this.opener.addEventListener('click', () => this.open());
     byId('wl-set-done').addEventListener('click', () => this.close());
     // A tap on the night above the sheet closes it too.
@@ -162,6 +164,24 @@ export class SettingsSheet {
     this.onChange(s);
     if (card) this.cards();
     this.draw();
+  }
+
+  /** "Clear lit streets": a first tap arms it for a few seconds, a second one clears. */
+  private clearer(onClear: () => void): void {
+    const b = byId<HTMLButtonElement>('wl-set-clear');
+    const label = b.textContent;
+    let armed = 0;
+    byId('wl-set-demo').hidden = false;
+    b.addEventListener('click', () => {
+      if (armed) return onClear();
+      b.dataset.armed = '';
+      b.textContent = 'Tap again to clear';
+      armed = window.setTimeout(() => {
+        armed = 0;
+        delete b.dataset.armed;
+        b.textContent = label;
+      }, 3000);
+    });
   }
 
   /** One card per walker, each with his walking pose. */

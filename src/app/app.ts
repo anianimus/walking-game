@@ -17,9 +17,9 @@ import { MapView } from '../map/mapView';
 import { nameLines } from '../map/names';
 import type { LocationError, LocationProvider } from '../platform/location';
 import { isNativeApp } from '../platform/native';
-import { createSimLocation, nextBlock, simFactor } from '../platform/simLocation';
+import { createSimLocation, nextBlock, SIM_KEY, simFactor } from '../platform/simLocation';
 import { SIM_ROUTE } from '../platform/simRoute';
-import { openStorage, persistStorage } from '../platform/storage';
+import { deleteStorage, openStorage, persistStorage } from '../platform/storage';
 import { WakeLockKeeper } from '../platform/wakeLock';
 import { nightTheme } from '../theme';
 import { Hud } from '../ui/hud';
@@ -118,9 +118,14 @@ export async function startApp(): Promise<void> {
   const sim = boot.sim;
   const key = (k: string) => k + boot.sfx;
   const provider: LocationProvider = sim
-    ? // After its route, the demo walk wanders the loaded streets, unlit ones first (ADR 0021).
-      createSimLocation(simFactor(params.get('sim')), SIM_ROUTE, (lon, lat, heading, r) =>
-        nextBlock(graph.blocks.index, lon, lat, heading, (b) => litBlocks.has(b.id), r))
+    ? // After its route, the demo walk wanders the loaded streets, unlit ones first (ADR 0021);
+      // with streets lit, it wanders from the route's start instead (ADR 0025).
+      createSimLocation(
+        simFactor(params.get('sim')),
+        SIM_ROUTE,
+        (lon, lat, heading, r) => nextBlock(graph.blocks.index, lon, lat, heading, (b) => litBlocks.has(b.id), r),
+        () => progress.lit.size === 0,
+      )
     : (await import('../platform/nativeLocation')).createNativeLocation();
   const theme = nightTheme;
   // Who walks and how far the flashlight reaches, picked on the start screen (ADR 0022).
@@ -165,10 +170,16 @@ export async function startApp(): Promise<void> {
   });
   const view = new MapView(document.getElementById('map')!, theme, tiles, start && { ...start, zoom: 15.5 });
   view.puck.walker = settings.walker;
-  new SettingsSheet(settings, theme.puck, (s) => {
-    applySettings(theme, s);
-    view.puck.walker = s.walker;
-  });
+  new SettingsSheet(
+    settings,
+    theme.puck,
+    (s) => {
+      applySettings(theme, s);
+      view.puck.walker = s.walker;
+    },
+    // The demo can start dark again (ADR 0025); the iPhone app's lit streets are for good.
+    sim ? () => void clearDemo() : undefined,
+  );
   // Once the streets around are drawn, show them behind the start screen. Before the first walk
   // (the demo's too), Mr Sparkles waits there in the fog instead (ADR 0012).
   if (known) view.map.once('idle', () => splash.overMap(true));
@@ -202,6 +213,19 @@ export async function startApp(): Promise<void> {
   // Tiles that arrived while the records loaded.
   relight([...graph.blocks.values()]);
   if (start) tiles.ensureAround(start.lon, start.lat);
+
+  /** The demo as on a first open: its records, its last place and its walk's place go, then a reload. */
+  async function clearDemo(): Promise<void> {
+    writeLocal(key(POS_KEY), null);
+    writeLocal(key(WALKING_KEY), null);
+    try {
+      sessionStorage.removeItem(SIM_KEY);
+      await deleteStorage('wanderlight-ny');
+    } catch (e) {
+      console.warn('Could not clear the demo', e);
+    }
+    location.reload();
+  }
 
   // ---- Saving ----
   /**
@@ -725,8 +749,8 @@ export async function startApp(): Promise<void> {
     } else {
       prev = null;
       prevHeading = null;
-      // Nothing to show under a start screen with no map behind it.
-      if (splash.visible && !document.documentElement.classList.contains('wl-has-map') && !fast) return;
+      // Nothing to show under a start screen that covers the map.
+      if (splash.coversMap && !fast) return;
     }
     view.repaint();
   };
