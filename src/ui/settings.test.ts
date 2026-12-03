@@ -4,13 +4,14 @@ import { applySettings, DEFAULTS, parseSettings } from './settings';
 
 describe('the settings', () => {
   it('fall back to the defaults for a missing, broken or unknown value', () => {
-    for (const raw of [null, '', '{', '"moth"', '[]', '{"walker":"dragon","reachM":"far","halfDeg":null}']) {
+    // The lantern snail gave way to the little star (ADR 0033): his walkers walk as the ghost.
+    for (const raw of [null, '', '{', '"moth"', '[]', '{"walker":"dragon","reachM":"far","halfDeg":null}', '{"walker":"snail"}']) {
       expect(parseSettings(raw)).toEqual(DEFAULTS);
     }
   });
 
   it('keep the reach and width in range, in their steps', () => {
-    expect(parseSettings('{"walker":"snail","reachM":999,"halfDeg":2}')).toEqual({ walker: 'snail', reachM: 150, halfDeg: 15 });
+    expect(parseSettings('{"walker":"star","reachM":999,"halfDeg":2}')).toEqual({ walker: 'star', reachM: 150, halfDeg: 15 });
     expect(parseSettings('{"walker":"moth","reachM":93,"halfDeg":33.6}')).toEqual({ walker: 'moth', reachM: 95, halfDeg: 34 });
   });
 
