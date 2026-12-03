@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" width="128" height="128" alt="Mr Sparkles app icon: the ghost light on a night street, a lilac thread lit behind him and his beam lighting the street ahead.">
+  <img src="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" width="128" height="128" alt="Mr Sparkles app icon: a walker on a night street, a lit trail behind and a beam lighting the street ahead.">
 </p>
 
 <h1 align="center">Mr Sparkles</h1>
 
 <p align="center">
-  <b>Your city starts in fog. Every street you walk lights up, for good.</b><br>
-  A walking motivator for your iPhone, with a demo walk in the browser.<br>
-  No account, no server: your walks stay on your phone.
+  A walking app for iPhone that lights each street you walk on a dark map of your city.<br>
+  In a browser it runs a demo walk through New York.<br>
+  No account and no server: your walks stay on your phone.
 </p>
 
 <p align="center">
@@ -21,89 +21,88 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/start.jpg" width="250" alt="The start screen: Mr Sparkles shines his flashlight into the fog over the West Village, his trail lit behind him, and the hint Tap anywhere to start.">
-  <img src="docs/images/walk.jpg" width="250" alt="Mid-walk: Mr Sparkles floats up West 4th Street in the dark city, the streets he walked glow, and the houses beside them have their windows lit.">
-  <img src="docs/images/stats.jpg" width="250" alt="A tap on the map shows the walk so far in three numbers, time, distance and steps, with a button to end the walk.">
+  <img src="docs/images/start.jpg" width="250" alt="The start screen: the walker in the fog over the West Village, with a lit trail behind and a beam ahead, and the hint Tap anywhere to start.">
+  <img src="docs/images/walk.jpg" width="250" alt="Mid-walk: the walker on Hudson Street. Jane, Greenwich and Bank Streets around one block are lit, and the streets below and to the right are still dark.">
+  <img src="docs/images/stats.jpg" width="250" alt="A tap on the map shows the walk so far: 22:16, 2.09 km and 2,793 steps, with an End button. Bank Street is lit; West 11th Street ahead is still dark.">
 </p>
 
 ---
 
 ## What is Mr Sparkles?
 
-Mr Sparkles is a small walking motivator.
-Your city starts in fog, and every street you walk lights up with its houses and its name.
-The light stays, so each walk shows you where you have not been yet.
+Mr Sparkles shows which streets of your city you have walked.
+The map starts dark.
+When you walk along a street, that street, its name and its houses light up, and they stay lit.
+The dark streets show where you have not walked yet.
 
-Open it and you get one start screen with no button, only a hint: tap anywhere to start walking.
-Before every walk, Mr Sparkles waits there in the fog: drag him around and the streets he passes light up.
-After that it is just the map: you, a beam of light ahead of you, and the fog.
+Before each walk, the start screen shows your walker in the fog with the hint "Tap anywhere to start".
+Drag the walker to move it, or tap anywhere to start the walk.
+During the walk you see the map, your walker and the beam of your flashlight.
 
-## Meet Mr Sparkles
+## Who walks
 
-<p align="center">
-  <img src="docs/images/ghost-moods.png" width="760" alt="Mr Sparkles, a small lilac ghost, in five moods: walking, leaning into the walk; a new street, stretched tall and glowing; standing, looking around; dozing, sunk low and dim; and tapped, wobbling and dizzy.">
-</p>
-
-Mr Sparkles is a ghost light, and on the map he is you.
-He leans into the walk, stretches up and glows when a new street lights, and looks around when you stop.
-Stand still long enough and he dozes off; tap him and he wobbles, dizzy.
-With reduced motion on, his face still changes, but he stops floating and leaning.
+Your walker is you on the map.
+Pick your walker in the settings.
+The walker shows what happens on the walk: it leans when you walk, glows when a new street lights, looks around when you stop, dozes when you stand still for a long time, and wobbles when you tap it.
+With reduced motion on, only its face changes.
 
 ---
 
-# Core features
+# Features
 
-## Walk a street, and it lights up
+## Streets light when you walk them
 
-Walk along a street and the whole block lights up in a wave.
-Its houses switch their windows on one by one, and its name is written in the street's own moon tint.
-A street you walk only part of still shows where you went.
+Walk half of a block and the whole block lights up.
+If you walk less, only the parts you walked light up.
+A lit street gets lit windows in its houses, and its name shows in one of four moon tints.
 
-## Your light stops at walls
+## The flashlight
 
-Your light stops at walls and spills between houses.
-Whatever it touches, such as a square at the end of the street or a shop on the corner, stays **moonlit**: blue roofs and a faint name.
-Turn the phone to look around: in the iPhone app, the beam follows the compass.
+A beam of light points the way you go, or the way the phone points in the iPhone app.
+Walls stop it.
+Houses that the beam reaches stay faintly visible on the map, but they do not light a street.
+In the settings you set how far the beam reaches (70 to 150 m) and how wide it is.
 
 ## Only real walking counts
 
-There is no tap-to-explore.
-Fixes that are too inaccurate, glitchy jumps, and anything faster than a brisk walk, such as a bike, a tram or a car, are ignored.
-A step lights only the street it follows, so walking past a side street does not light it.
+You cannot tap a street to light it.
+The app ignores inaccurate fixes, sudden jumps, and anything faster than a fast walk, such as a bike, a tram or a car.
+A step lights only the street it follows, so you do not light a side street when you walk past it.
 
-## Walk with the screen locked
+## Records with the screen locked
 
-The iPhone app keeps recording with the screen locked.
-Put the phone in your pocket, and when you look again, the streets you walked light up at once.
+The iPhone app keeps recording when the screen is locked.
+When you unlock it, the streets you walked light up.
 
-## Your walk in three numbers
+## Walk stats
 
-Tap the map for the time, the distance, and an estimate of your steps, and to end the walk.
-The summary leads with the streets you lit, shows the same three numbers, and counts your streets, steps and walks so far.
-A walk's special moment, such as your 100th street, your longest walk or a walk under the full moon, gets a badge.
-Share draws a picture of your lit streets and numbers on the phone, with no map or street names under them, for the share sheet.
+Tap the map to see the time, the distance and an estimate of your steps, and to end the walk.
+After the walk, a summary shows the new streets, the same three numbers, and your totals.
+Some walks get a badge, such as your 100th street, your longest walk or a walk at full moon.
+Share makes a picture of your lit streets and numbers on the phone, without the map or street names.
 
 ---
 
 # Install
 
-**On iPhone**, Mr Sparkles walks for real, with the screen locked too.
+**On iPhone**, the app records real walks, with the screen locked too.
 [Run it from Xcode](docs/guide.md#run-it-from-xcode) with a free Apple Account.
 
-**In any browser**, **https://annvaskovska.github.io/walking-game/?sim=fast** is a demo: Mr Sparkles walks the West Village in New York for you at 10× speed, on and on, and reads nothing live from your phone: no location and no compass.
+**In any browser**, **https://annvaskovska.github.io/walking-game/?sim=fast** is a demo: the walker walks a loop through the West Village in New York at 10× speed, then goes on to streets that are still dark.
+The demo does not read your location or your compass.
 
 # Use
 
-1. Tap **Start walking** and allow location.
-2. Walk: each street lights as you follow it.
-3. Turn the phone to look around.
+1. Tap anywhere on the start screen, and allow location.
+2. Walk: each street lights as you walk along it.
+3. Turn the phone to point the flashlight.
 4. Tap the map for your time, distance and steps, and to end the walk.
 
 ---
 
-# Private by design
+# Privacy
 
-Your walks, your lit streets and what your light has seen stay on your phone, in the app's own storage.
+Your walks, your lit streets and what your flashlight has seen stay on your phone, in the app's own storage.
 There is no account, no server and no analytics.
 Apart from the app itself, the only downloads are the map tiles from [OpenFreeMap](https://openfreemap.org), which sees the rough area you walk in but not your track.
 The iPhone app asks for location only *While Using the App*.
