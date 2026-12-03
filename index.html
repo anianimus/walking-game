@@ -28,7 +28,6 @@
         var cap = window.Capacitor, sim = !(cap && cap.isNativePlatform && cap.isNativePlatform());
         // The demo walk keeps its own records, apart from real ones.
         var sfx = sim ? '-ny' : '';
-        if (sim) h.classList.add('wl-sim');
         window.__wl = { sim: sim, sfx: sfx, tapped: 0, app: null };
         // Who walks, picked in the settings (ADR 0022): the start screen shows him (src/ui/settings.ts).
         var set = json('wl-settings'), who = set && set.walker;
@@ -204,15 +203,15 @@
         transition: opacity 0.9s ease;
       }
 
-      /* ---- First open, no map behind yet: Mr Sparkles in the fog (ADR 0012) ----
+      /* ---- Before every walk: Mr Sparkles in the fog (ADR 0012, ADR 0029) ----
          He wanders over a fogged picture of the demo city, a drag moves him, and where he has been
          stays lit. The script at the end of the body brings it to life; before it runs he floats in
          the night with his flashlight on. */
       .wl-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; touch-action: none; cursor: grab; }
       .wl-scene:active { cursor: grabbing; }
-      /* Behind your own map it hides; the demo shows him before every walk (ADR 0025), and its
-         summary shows the map. */
-      .wl-has-map:not(.wl-sim) .wl-scene, .wl-sim .wl-splash:has(.wl-summary) .wl-scene { display: none; }
+      /* He covers your map before every walk, in the app and the demo alike; the summary after a
+         walk shows the map (ADR 0029). */
+      .wl-splash:has(.wl-summary) .wl-scene { display: none; }
       /* At two thirds of the capture's pixels the blocks read as blocks; --cx/--cy is where he wanders. */
       .wl-scene[data-live] { background: #15152e url(/welcome.jpg) no-repeat calc(var(--cx) - 260px) calc(var(--cy) - 300px) / 520px auto; }
       .wl-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -684,10 +683,8 @@
         }
         var W = 0, H = 0, cx = 0, cy = 0, ax = 0, ay = 0, low = 0;
         var x = 0, y = 0, tx = 0, ty = 0, dx = 0, dy = -1, held = -1e9, last = 0, on = false, drawn = false;
-        var sim = window.__wl && window.__wl.sim;
         function visible() {
-          if (h.classList.contains('wl-walking')) return false;
-          return sim ? !card.classList.contains('wl-summary') : !h.classList.contains('wl-has-map');
+          return !h.classList.contains('wl-walking') && !card.classList.contains('wl-summary');
         }
         // He keeps to the night above the card, wandering around its middle.
         function size() {
@@ -774,7 +771,7 @@
           requestAnimationFrame(frame);
           step(t);
         }
-        // Runs while the scene shows: from the first open, and again if a walk never got going.
+        // Runs while the scene shows: on every open, and again when the start screen comes back without a summary.
         function wake() {
           if (on || !visible()) return;
           on = true;
