@@ -12,11 +12,6 @@ export const NAMES_LAYER = 'lit-names';
 /** Street names in moonlight, under the fog: they show only where you have seen or walked. */
 export const MOON_NAMES_LAYER = 'moon-names';
 
-export const ATTRIBUTION =
-  '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
-  '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' +
-  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
-
 const MINOR = ['minor', 'service', 'track'];
 const MAJOR = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];
 const PATHS = ['path', 'pedestrian'];
@@ -231,7 +226,6 @@ export function buildStyle(t: Theme): StyleSpecification {
         tiles: [`${TILE_PROTOCOL}://{z}/{x}/{y}`],
         minzoom: 0,
         maxzoom: 14,
-        attribution: ATTRIBUTION,
       },
       [NAMES_SOURCE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
