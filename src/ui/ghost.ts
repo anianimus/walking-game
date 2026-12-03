@@ -237,10 +237,12 @@ export interface WalkerInk extends GhostInk {
   spiral?: string;
 }
 
-/** One walker: his name, where his face sits from the ghost's, how he floats and leans, his light, and his body. */
+/** One walker: his name, where his face sits from the ghost's and how big, how he floats and leans, his light, and his body. */
 interface WalkerShape {
   name: string;
   eyes: [number, number];
+  /** His face's size against the ghost's, about the middle of his eyes; 1 if unset. */
+  face?: number;
   /** How much of the float and the lean he takes, 0..1. */
   lift: number;
   lean: number;
@@ -272,22 +274,22 @@ export const WALKERS: Record<Walker, WalkerShape> = {
       fillStroke(c, hemPath(s), 2.6);
     },
   },
-  // A moth made of moonlight: a round body, two wings of light that flutter, two feelers.
+  // A moth made of moonlight: a big round body that hovers, two wings of light that flutter, two
+  // feathered feelers. Few, large shapes, so he and his face read at his size on the map.
   moth: {
     name: 'Moon moth',
-    eyes: [1.2, 5],
+    eyes: [1.4, 5.6],
+    face: 1.3,
     lift: 1,
     lean: 1,
-    light: [31, 40],
-    shadow: 9,
+    light: [33, 43],
+    shadow: 12,
     body(c, s) {
-      c.lineWidth = 3.2;
-      c.stroke(new Path2D('M29 52L28 61M37 52L38 61'));
-      for (const [d, a, w] of [['M31 37C23 17 7 19 9 32C10 41 22 43 31 41Z', 0.55, 1.4], ['M30 44C19 44 12 53 18 56C23 58 28 52 31 47Z', 0.4, 1.2]] as const) {
+      for (const [d, a, w] of [['M28 47C17 46 8 52 11 57C14 61 24 57 29 51Z', 0.4, 1.6], ['M28 39C22 17 4 15 5 29C6 40 18 44 28 44Z', 0.55, 1.8]] as const) {
         c.save();
-        c.translate(31, 41);
-        c.rotate(-s * 2.2 * DEG);
-        c.translate(-31, -41);
+        c.translate(28, 44);
+        c.rotate(-s * 2.4 * DEG);
+        c.translate(-28, -44);
         c.globalAlpha = a;
         c.fill(new Path2D(d));
         c.globalAlpha = 1;
@@ -295,10 +297,13 @@ export const WALKERS: Record<Walker, WalkerShape> = {
         c.stroke(new Path2D(d));
         c.restore();
       }
-      c.lineWidth = 1.3;
-      c.stroke(new Path2D(`M38 31Q40 24 ${f(46 + s * 0.3)} 21M41 32Q46 27 ${f(51 + s * 0.3)} 27`));
-      c.fill(new Path2D(`M${f(44.8 + s * 0.3)} 21a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M${f(49.6 + s * 0.3)} 27a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0`));
-      c.fill(new Path2D('M24.5 43a9.5 11 0 1 0 19 0a9.5 11 0 1 0 -19 0'));
+      // Each feeler a stem and a soft leaf, swaying with the wings.
+      const k = s * 0.35;
+      c.lineWidth = 1.6;
+      c.stroke(new Path2D(`M38 31.5Q39 25.5 ${f(41.5 + k)} 22M43.5 34.5Q47 30 ${f(50.5 + k)} 28`));
+      c.fill(new Path2D(`M${f(39.5 + k)} 25.5Q${f(38.5 + k)} 18 ${f(44 + k)} 15Q${f(46.5 + k)} 21.5 ${f(41 + k)} 24Z` +
+        `M${f(48 + k)} 29.5Q${f(51 + k)} 22.5 ${f(57 + k)} 23Q${f(55.5 + k)} 29.5 ${f(49.5 + k)} 30Z`));
+      c.fill(new Path2D('M20 44.5a14 15 0 1 0 28 0a14 15 0 1 0 -28 0'));
     },
   },
   // A snail whose shell is a lantern: the shell glows, he takes his time.
@@ -447,6 +452,12 @@ export function drawWalker(c: CanvasRenderingContext2D, who: Walker, p: Pose, sw
   c.fillStyle = c.strokeStyle = body;
   c.lineJoin = c.lineCap = 'round';
   w.body(c, sway * p.hemAmp, body, ink);
+  if (w.face) {
+    const fx = (EX[0] + EX[1]) / 2 + w.eyes[0], fy = EY + w.eyes[1];
+    c.translate(fx, fy);
+    c.scale(w.face, w.face);
+    c.translate(-fx, -fy);
+  }
   for (const m of p.face) {
     const path = new Path2D(m.d);
     if (m.fill) {
