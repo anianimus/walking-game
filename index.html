@@ -31,7 +31,7 @@
         window.__wl = { sim: sim, sfx: sfx, tapped: 0, app: null };
         // Who walks, picked in the settings (ADR 0022): the start screen shows him (src/ui/settings.ts).
         var set = json('wl-settings'), who = set && set.walker;
-        h.classList.add('wl-w-' + (who === 'moth' || who === 'snail' ? who : 'ghost'));
+        h.classList.add('wl-w-' + (who === 'moth' || who === 'star' ? who : 'ghost'));
         // His beam there is as long and as wide as the settings say, a pixel a metre; the limits
         // and defaults are REACH_M, HALF_DEG and DEFAULTS in src/ui/settings.ts.
         function num(v, lo, hi, d) {
@@ -225,8 +225,9 @@
       .wl-spk__turn { transform: scaleX(var(--f, 1)); }
       /* The walker picked in the settings (ADR 0022), named by a class the boot script sets. */
       .wl-spk [data-w] { display: none; }
-      .wl-w-ghost .wl-spk [data-w='ghost'], .wl-w-moth .wl-spk [data-w='moth'], .wl-w-snail .wl-spk [data-w='snail'] { display: inline; }
+      .wl-w-ghost .wl-spk [data-w='ghost'], .wl-w-moth .wl-spk [data-w='moth'], .wl-w-star .wl-spk [data-w='star'] { display: inline; }
       .wl-spk .wl-spk__wing { transform-origin: 100% 80%; }
+      .wl-spk .wl-spk__tail { transform-origin: 100% 50%; }
       /* His flashlight, as the map draws it (ADR 0020): only its beam, white and crisp, at full
          strength to 4° inside its edge and to 70% of its reach. The sides come from the conic
          gradient, the reach from the mask; --r is the reach and --h the half-angle, from the
@@ -249,7 +250,7 @@
       @media (prefers-reduced-motion: no-preference) {
         .wl-spk__bob { animation: wl-drift 9s ease-in-out infinite; }
         .wl-spk__eyes { animation: wl-blink 3.3s linear infinite; }
-        .wl-spk__wing { animation: wl-flap 0.9s ease-in-out infinite; }
+        .wl-spk__wing, .wl-spk__tail { animation: wl-flap 0.9s ease-in-out infinite; }
         .wl-spk[data-invite] .wl-spk__pop { animation: wl-swell 1.2s ease-in-out infinite; }
       }
       @keyframes wl-drift { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(3px, -3px); } 45% { transform: translate(-2px, -4.5px); } 70% { transform: translate(-3.5px, 1px); } 85% { transform: translate(1.5px, 2px); } }
@@ -576,25 +577,26 @@
                     <g class="wl-spk__eyes" fill="#24244c"><ellipse cx="34.7" cy="36" rx="1.55" ry="2.15" /><ellipse cx="40.1" cy="36" rx="1.55" ry="2.15" /></g>
                     <path d="M36.3 40.3Q37.4 41.4 38.5 40.3" fill="none" stroke="#24244c" stroke-width="0.9" stroke-linecap="round" />
                   </g>
-                  <!-- The moon moth and the lantern snail, as WALKERS in src/ui/ghost.ts draws them walking. -->
+                  <!-- The moon moth and the little star, as WALKERS in src/ui/ghost.ts draws them walking. -->
                   <g transform="translate(-32 -42)" data-w="moth" fill="#e6e2ff" stroke="#e6e2ff" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M29 52L28 61M37 52L38 61" fill="none" stroke-width="3.2" />
-                    <path class="wl-spk__wing" d="M31 37C23 17 7 19 9 32C10 41 22 43 31 41Z" fill-opacity="0.55" stroke-width="1.4" />
-                    <path class="wl-spk__wing" d="M30 44C19 44 12 53 18 56C23 58 28 52 31 47Z" fill-opacity="0.4" stroke-width="1.2" />
-                    <path d="M38 31Q40 24 46 21M41 32Q46 27 51 27" fill="none" stroke-width="1.3" />
-                    <circle cx="46.4" cy="21" r="1.6" stroke="none" /><circle cx="51.2" cy="27" r="1.6" stroke="none" />
-                    <ellipse cx="34" cy="43" rx="9.5" ry="11" stroke="none" />
-                    <g class="wl-spk__eyes" fill="#24244c" stroke="none"><ellipse cx="35.9" cy="41" rx="1.55" ry="2.15" /><ellipse cx="41.3" cy="41" rx="1.55" ry="2.15" /></g>
-                    <path d="M37.5 45.3Q38.6 46.4 39.7 45.3" fill="none" stroke="#24244c" stroke-width="0.9" />
+                    <g class="wl-spk__wing">
+                      <path d="M28 47C17 46 8 52 11 57C14 61 24 57 29 51Z" fill-opacity="0.4" stroke-width="1.6" />
+                      <path d="M28 39C22 17 4 15 5 29C6 40 18 44 28 44Z" fill-opacity="0.55" stroke-width="1.8" />
+                    </g>
+                    <path d="M38 31.5Q39 25.5 41.5 22M43.5 34.5Q47 30 50.5 28" fill="none" stroke-width="1.6" />
+                    <path d="M39.5 25.5Q38.5 18 44 15Q46.5 21.5 41 24ZM48 29.5Q51 22.5 57 23Q55.5 29.5 49.5 30Z" stroke="none" />
+                    <ellipse cx="34" cy="44.5" rx="14" ry="15" stroke="none" />
+                    <!-- His face 1.3× the ghost's, about the middle of his eyes. -->
+                    <g class="wl-spk__eyes" fill="#24244c" stroke="none"><ellipse cx="35.38" cy="41.6" rx="2.02" ry="2.8" /><ellipse cx="42.4" cy="41.6" rx="2.02" ry="2.8" /></g>
+                    <path d="M37.46 47.19Q38.89 48.62 40.32 47.19" fill="none" stroke="#24244c" stroke-width="1.17" />
                   </g>
-                  <g transform="translate(-32 -42)" data-w="snail">
-                    <path fill="#d6f0f1" d="M10 60Q11 55 19 55L41 55Q44 55 44 49L44 40Q44 32 50.5 32Q57 32 57 40L57 52Q57 61 46 61L13 61Q9 61 10 60Z" />
-                    <path d="M48.5 33L46.5 26M53.5 33L56 27" stroke="#d6f0f1" stroke-width="2" stroke-linecap="round" />
-                    <circle cx="46.5" cy="25.5" r="2.2" fill="#d6f0f1" /><circle cx="56" cy="26.4" r="2.2" fill="#d6f0f1" />
-                    <circle cx="26" cy="42" r="13.5" fill="#f2fbfb" />
-                    <path d="M26 39a3 3 0 1 1-3 3 6 6 0 0 1 6-6 9 9 0 0 1 9 9 12 12 0 0 1-12 12" fill="none" stroke="#9ccfd2" stroke-width="1.6" stroke-linecap="round" />
-                    <g class="wl-spk__eyes" fill="#24244c"><ellipse cx="48.3" cy="42" rx="1.55" ry="2.15" /><ellipse cx="53.7" cy="42" rx="1.55" ry="2.15" /></g>
-                    <path d="M49.9 46.3Q51 47.4 52.1 46.3" fill="none" stroke="#24244c" stroke-width="0.9" stroke-linecap="round" />
+                  <g transform="translate(-32 -42)" data-w="star">
+                    <linearGradient id="wl-star-tail" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="-2" y2="0"><stop offset="0" stop-color="#efeaff" stop-opacity="0.69" /><stop offset="1" stop-color="#efeaff" stop-opacity="0" /></linearGradient>
+                    <path class="wl-spk__tail" fill="url(#wl-star-tail)" d="M24 36C14 35 4 38 -2 42.5C4 46 14 49 24 48Z" />
+                    <path fill="#e6e2ff" stroke="#e6e2ff" stroke-width="5" stroke-linejoin="round" d="M35.27 23.64Q38.78 36.27 51.64 38.83Q40.71 46.08 42.25 59.1Q31.98 50.94 20.07 56.42Q24.66 44.14 15.76 34.51Q28.86 35.07 35.27 23.64Z" />
+                    <!-- His face 1.35× the ghost's, about the middle of his eyes. -->
+                    <g class="wl-spk__eyes" fill="#24244c"><ellipse cx="32.26" cy="42" rx="2.09" ry="2.9" /><ellipse cx="39.55" cy="42" rx="2.09" ry="2.9" /></g>
+                    <path d="M34.42 47.8Q35.91 49.29 37.39 47.8" fill="none" stroke="#24244c" stroke-width="1.22" stroke-linecap="round" />
                   </g>
                 </g>
               </g>

@@ -5,8 +5,9 @@
  * blush say the rest. The walker layer draws him on a canvas (puckLayer.ts); the start screen in
  * index.html repeats his walking pose as static markup.
  *
- * The walker may pick another character for him (ADR 0022): a moon moth or a lantern snail. They
- * share his moments and faces, each with his own body, face position, light and shadow (WALKERS).
+ * The walker may pick another character for him (ADR 0022, ADR 0033): a moon moth or a little star.
+ * They share his moments and faces, each with his own body, face position and size, light and
+ * shadow (WALKERS).
  *
  * When he has something to say (a mood: riding, a weak signal, standing a while), the camera comes
  * close, he grows and a bubble over him says it (ADR 0032); riding, he sits in a tram.
@@ -22,7 +23,7 @@ export interface GhostInk {
 
 export type Feeling = 'walk' | 'claim' | 'still' | 'sleep' | 'tap' | 'ride';
 
-export type Walker = 'ghost' | 'moth' | 'snail';
+export type Walker = 'ghost' | 'moth' | 'star';
 
 /** One mark of his face: a path filled in `fill`, or stroked in his eye colour `line` units wide. */
 export interface Mark {
@@ -208,6 +209,9 @@ export function hemPath(s: number): string {
   return `M20 34A12 12 0 0 1 44 34L44 45Q44 51 ${f(39 + s * 0.3)} 55Q36 51 33 51Q31 55 ${f(28 + s * 0.6)} 57Q26 51 24 51Q21 54 ${f(18 + s)} 58Q20 51 20 45Z`;
 }
 
+/** The little star's outline: five points 19 units from (33, 42.5), its sides curved in through 8.5. */
+const STAR = 'M35.27 23.64Q38.78 36.27 51.64 38.83Q40.71 46.08 42.25 59.1Q31.98 50.94 20.07 56.42Q24.66 44.14 15.76 34.51Q28.86 35.07 35.27 23.64Z';
+
 /** Halfway from pose a to pose b by k, his face from b: a change of moment never jolts him. */
 export function mixPose(a: Pose, b: Pose, k: number): Pose {
   if (k >= 1) return b;
@@ -231,26 +235,20 @@ const toWhite = (hex: string, k: number) => {
 
 const DEG = Math.PI / 180;
 
-/** Colours of one walker: his body, eyes and mouth, blush, light, and the snail's shell. */
-export interface WalkerInk extends GhostInk {
-  shell?: string;
-  spiral?: string;
-}
-
-/** One walker: his name, where his face sits from the ghost's, how he floats and leans, his light, and his body. */
+/** One walker: his name, where his face sits from the ghost's and how big, how he floats and leans, his light, and his body. */
 interface WalkerShape {
   name: string;
   eyes: [number, number];
+  /** His face's size against the ghost's, about the middle of his eyes; 1 if unset. */
+  face?: number;
   /** How much of the float and the lean he takes, 0..1. */
   lift: number;
   lean: number;
   /** The middle of his light, and how wide his shadow is. */
   light: [number, number];
   shadow: number;
-  /** His own colours over theme.puck. */
-  ink?: Partial<WalkerInk>;
-  /** Draws his body in `body`; `s` is how far his hem, wings or feelers sway now. */
-  body(c: CanvasRenderingContext2D, s: number, body: string, ink: WalkerInk): void;
+  /** Draws his body in `body`; `s` is how far his hem, wings or tail sway now. */
+  body(c: CanvasRenderingContext2D, s: number, body: string, ink: GhostInk): void;
 }
 
 const fillStroke = (c: CanvasRenderingContext2D, d: string, w: number) => {
@@ -272,22 +270,22 @@ export const WALKERS: Record<Walker, WalkerShape> = {
       fillStroke(c, hemPath(s), 2.6);
     },
   },
-  // A moth made of moonlight: a round body, two wings of light that flutter, two feelers.
+  // A moth made of moonlight: a big round body that hovers, two wings of light that flutter, two
+  // feathered feelers. Few, large shapes, so he and his face read at his size on the map.
   moth: {
     name: 'Moon moth',
-    eyes: [1.2, 5],
+    eyes: [1.4, 5.6],
+    face: 1.3,
     lift: 1,
     lean: 1,
-    light: [31, 40],
-    shadow: 9,
+    light: [33, 43],
+    shadow: 12,
     body(c, s) {
-      c.lineWidth = 3.2;
-      c.stroke(new Path2D('M29 52L28 61M37 52L38 61'));
-      for (const [d, a, w] of [['M31 37C23 17 7 19 9 32C10 41 22 43 31 41Z', 0.55, 1.4], ['M30 44C19 44 12 53 18 56C23 58 28 52 31 47Z', 0.4, 1.2]] as const) {
+      for (const [d, a, w] of [['M28 47C17 46 8 52 11 57C14 61 24 57 29 51Z', 0.4, 1.6], ['M28 39C22 17 4 15 5 29C6 40 18 44 28 44Z', 0.55, 1.8]] as const) {
         c.save();
-        c.translate(31, 41);
-        c.rotate(-s * 2.2 * DEG);
-        c.translate(-31, -41);
+        c.translate(28, 44);
+        c.rotate(-s * 2.4 * DEG);
+        c.translate(-28, -44);
         c.globalAlpha = a;
         c.fill(new Path2D(d));
         c.globalAlpha = 1;
@@ -295,32 +293,33 @@ export const WALKERS: Record<Walker, WalkerShape> = {
         c.stroke(new Path2D(d));
         c.restore();
       }
-      c.lineWidth = 1.3;
-      c.stroke(new Path2D(`M38 31Q40 24 ${f(46 + s * 0.3)} 21M41 32Q46 27 ${f(51 + s * 0.3)} 27`));
-      c.fill(new Path2D(`M${f(44.8 + s * 0.3)} 21a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M${f(49.6 + s * 0.3)} 27a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0`));
-      c.fill(new Path2D('M24.5 43a9.5 11 0 1 0 19 0a9.5 11 0 1 0 -19 0'));
+      // Each feeler a stem and a soft leaf, swaying with the wings.
+      const k = s * 0.35;
+      c.lineWidth = 1.6;
+      c.stroke(new Path2D(`M38 31.5Q39 25.5 ${f(41.5 + k)} 22M43.5 34.5Q47 30 ${f(50.5 + k)} 28`));
+      c.fill(new Path2D(`M${f(39.5 + k)} 25.5Q${f(38.5 + k)} 18 ${f(44 + k)} 15Q${f(46.5 + k)} 21.5 ${f(41 + k)} 24Z` +
+        `M${f(48 + k)} 29.5Q${f(51 + k)} 22.5 ${f(57 + k)} 23Q${f(55.5 + k)} 29.5 ${f(49.5 + k)} 30Z`));
+      c.fill(new Path2D('M20 44.5a14 15 0 1 0 28 0a14 15 0 1 0 -28 0'));
     },
   },
-  // A snail whose shell is a lantern: the shell glows, he takes his time.
-  snail: {
-    name: 'Lantern snail',
-    eyes: [13.6, 6],
-    lift: 0.25,
-    lean: 0,
-    light: [26, 42],
-    shadow: 21,
-    ink: { body: '#d6f0f1', moon: '#d6f0f1', shell: '#f2fbfb', spiral: '#9ccfd2' },
+  // A little star: a puffy star of moonlight with rounded tips, his face in the middle, and a soft
+  // comet glow behind him that fades out and sways where the ghost's hem sways.
+  star: {
+    name: 'Little star',
+    eyes: [-1.6, 6],
+    face: 1.35,
+    lift: 1,
+    lean: 1,
+    light: [33, 42],
+    shadow: 11,
     body(c, s, body, ink) {
-      c.fill(new Path2D('M10 60Q11 55 19 55L41 55Q44 55 44 49L44 40Q44 32 50.5 32Q57 32 57 40L57 52Q57 61 46 61L13 61Q9 61 10 60Z'));
-      c.lineWidth = 2;
-      const a = f(46.5 + s * 0.4), b = f(56 + s * 0.4);
-      c.stroke(new Path2D(`M48.5 33L${a} 26M53.5 33L${b} 27`));
-      c.fill(new Path2D(`M${f(a - 2.2)} 25.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0M${f(b - 2.2)} 26.4a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0`));
-      c.fillStyle = ink.shell ?? body;
-      c.fill(new Path2D('M12.5 42a13.5 13.5 0 1 0 27 0a13.5 13.5 0 1 0 -27 0'));
-      c.strokeStyle = ink.spiral ?? ink.eye;
-      c.lineWidth = 1.6;
-      c.stroke(new Path2D('M26 39a3 3 0 1 1-3 3 6 6 0 0 1 6-6 9 9 0 0 1 9 9 12 12 0 0 1-12 12'));
+      const tail = c.createLinearGradient(24, 0, -2, 0);
+      tail.addColorStop(0, ink.moon + 'b0');
+      tail.addColorStop(1, ink.moon + '00');
+      c.fillStyle = tail;
+      c.fill(new Path2D(`M24 36C14 35 ${f(4 + s)} 38 ${f(-2 + s * 1.4)} 42.5C${f(4 + s)} 46 14 49 24 48Z`));
+      c.fillStyle = body;
+      fillStroke(c, STAR, 5);
     },
   },
 };
@@ -334,7 +333,7 @@ const TRAM_ROOF = '#d6d0ff', TRAM_BODY = '#b2bcfa';
  * rose stripe that hides his hem, a headlight and wheels. `now` (s) moves the wind, the spark and
  * the wheels; 0 holds them still.
  */
-function drawTram(c: CanvasRenderingContext2D, t: number, bump: number, now: number, ink: WalkerInk): void {
+function drawTram(c: CanvasRenderingContext2D, t: number, bump: number, now: number, ink: GhostInk): void {
   const fill = (d: string, color: string | CanvasGradient) => {
     c.fillStyle = color;
     c.fill(new Path2D(d));
@@ -414,12 +413,12 @@ function drawTram(c: CanvasRenderingContext2D, t: number, bump: number, now: num
 
 /**
  * Draws a walker on a canvas whose transform maps his 64-unit box, his light behind him, his
- * shadow under him, and his tram while he rides. `sway` is where his hem, wings or feelers are,
+ * shadow under him, and his tram while he rides. `sway` is where his hem, wings or tail are,
  * −1..1; `now` (s) moves the tram's wind, spark and wheels. His `alpha` is for the caller to apply
  * to the whole drawing: drawn faint shape by shape, his outline would show through his body.
  */
-export function drawWalker(c: CanvasRenderingContext2D, who: Walker, p: Pose, sway: number, base: GhostInk, now = 0): void {
-  const w = WALKERS[who], ink: WalkerInk = { ...base, ...w.ink };
+export function drawWalker(c: CanvasRenderingContext2D, who: Walker, p: Pose, sway: number, ink: GhostInk, now = 0): void {
+  const w = WALKERS[who];
   const dy = p.dy * w.lift, g = Math.max(0, p.glow), lift = Math.max(-6, Math.min(5, dy));
   // His light.
   const r = 15 + 11 * g, hx = w.light[0] + p.dx, hy = w.light[1] + dy;
@@ -447,6 +446,12 @@ export function drawWalker(c: CanvasRenderingContext2D, who: Walker, p: Pose, sw
   c.fillStyle = c.strokeStyle = body;
   c.lineJoin = c.lineCap = 'round';
   w.body(c, sway * p.hemAmp, body, ink);
+  if (w.face) {
+    const fx = (EX[0] + EX[1]) / 2 + w.eyes[0], fy = EY + w.eyes[1];
+    c.translate(fx, fy);
+    c.scale(w.face, w.face);
+    c.translate(-fx, -fy);
+  }
   for (const m of p.face) {
     const path = new Path2D(m.d);
     if (m.fill) {
