@@ -54,10 +54,9 @@ export interface Pose {
   face: Mark[];
 }
 
-/** How long a new street and a tap show (s); standing still, he comes close after CLOSE_S and dozes off after SLEEP_S. */
+/** How long a new street and a tap show (s); standing still, he dozes off after SLEEP_S. */
 export const CLAIM_S = 1.9;
 export const TAP_S = 1.4;
-export const CLOSE_S = 3;
 export const SLEEP_S = 9;
 
 /** What he has to say (ADR 0032). */
@@ -74,14 +73,14 @@ export const SAY: Record<Mood, string> = {
 };
 
 /**
- * His mood, the most pressing first: riding, a weak or lost signal, then standing still for
- * `stillS` seconds (before the walk's first step he is ready, later he takes a break). `asleep`
- * is what he shows, so a tap that wakes him also ends his "Zzz". Null: nothing to say, walk on.
+ * His mood, the most pressing first: riding, a weak or lost signal, then standing still (`Stand`;
+ * before the walk's first step he is ready, later he takes a break). `asleep` is what he shows, so
+ * a tap that wakes him also ends his "Zzz". Null: nothing to say, walk on.
  */
-export function moodOf(riding: boolean, signal: 'weak' | 'lost' | null, stillS: number, walked: boolean, asleep: boolean): Mood | null {
+export function moodOf(riding: boolean, signal: 'weak' | 'lost' | null, standing: boolean, walked: boolean, asleep: boolean): Mood | null {
   if (riding) return 'ride';
   if (signal) return signal;
-  if (stillS < CLOSE_S) return null;
+  if (!standing) return null;
   if (asleep) return 'sleep';
   return walked ? 'still' : 'ready';
 }

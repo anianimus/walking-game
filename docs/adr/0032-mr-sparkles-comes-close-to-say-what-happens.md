@@ -18,7 +18,7 @@ Of three prototypes (the camera pushes in and he grows, only he grows, a card wi
   - a weak signal: fixes refused for their accuracy for 8 s;
   - a lost signal: a location error after the first fix;
   - ready: standing still before the walk's first step;
-  - standing still: within 4 m of one place for 3 s (`CLOSE_S`), with no fix at walking pace by the GPS's own speed, so a turn back is no stand; it lasts until a fix at walking pace or 12 m of drift, so GPS noise does not end it, and the noise no longer shows him walking;
+  - standing still: within 4 m of one place for 3 s (`Stand` in `src/core/stand.ts`), with no fix at walking pace by the GPS's own speed, so a turn back is no stand; it lasts until a fix at walking pace or 12 m of drift, so GPS noise does not end it, and the noise no longer shows him walking;
   - asleep: once he dozes off, 9 s after he last moved (`SLEEP_S`); a tap that wakes him ends his "Zzz".
 - In a mood the camera pushes in 1.4 zoom levels (`FollowCamera.closeUp`), he grows to 2.15× on a spring (`PuckLayer.closeUp`), and a bubble over his head says it for 6 s (`#wl-say`, a second `Toasts`); once he walks again, both ease back.
   A pinch during a close-up keeps the walker's zoom.
@@ -40,5 +40,5 @@ Of three prototypes (the camera pushes in and he grows, only he grows, a card wi
 - The demo walk lights nothing for about a minute in every five, and visitors see the tram even though nobody rides one.
   At `?sim=fast` a stand lasts 1.5 s, shorter than the wait for a close-up: check close-ups at `?sim`.
 - The bubble follows him on the screen once a frame from the DOM, so during a drag of the map it trails him by a frame.
-- `src/ui/ghost.test.ts` checks the ride's face and the tram, the faint pose and the order of the moods; `src/platform/simLocation.test.ts` checks that the demo stands, goes silent, rides and sends weak fixes in its windows.
+- `src/ui/ghost.test.ts` checks the ride's face and the tram, the faint pose and the order of the moods; `src/core/stand.test.ts` checks when a stand starts and ends; `src/platform/simLocation.test.ts` checks that the demo stands, goes silent, rides and sends weak fixes in its windows.
   Nothing checks the look, the bubble's place or the camera's zoom.

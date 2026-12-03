@@ -3,6 +3,7 @@ import type { Block } from '../core/blocks';
 import { newFilterState, stepFilter, type FilterState } from '../core/gpsFilter';
 import { Motion } from '../core/motion';
 import { Progress, toStoredHouse, toStoredLit } from '../core/progress';
+import { Stand } from '../core/stand';
 import { estimateSteps, formatDistance, formatDurationWords } from '../core/stats';
 import type { Building, Fix, LitHouse, LitPiece, Piece, WalkRecord } from '../core/types';
 import { WalkAlong, type Walked } from '../core/walkAlong';
@@ -24,7 +25,7 @@ import { SIM_ROUTE } from '../platform/simRoute';
 import { deleteStorage, openStorage, persistStorage } from '../platform/storage';
 import { WakeLockKeeper } from '../platform/wakeLock';
 import { nightTheme } from '../theme';
-import { CLOSE_S, moodOf, type Mood, SAY } from '../ui/ghost';
+import { moodOf, type Mood, SAY } from '../ui/ghost';
 import { Hud } from '../ui/hud';
 import { applySettings, loadSettings, SettingsSheet } from '../ui/settings';
 import { drawShareCard, shareFile } from '../ui/shareCard';
@@ -67,15 +68,10 @@ const STALE_WALK_MS = 3 * 3600_000;
 /** How long Start waits for your first position before showing the map anyway. */
 const FIRST_FIX_WAIT_MS = 8000;
 /**
- * Mr Sparkles' moods (ADR 0032): he rides until a walked step, or this long without a fast one; he
- * stands still once he stays this close (m) to one place for CLOSE_S, and goes on standing until
- * he drifts this far (m) or the GPS speed reaches walking pace (m/s); his bubble stays up this
- * long (ms).
+ * Mr Sparkles' moods (ADR 0032): he rides until a walked step, or this long without a fast one;
+ * his bubble stays up this long (ms).
  */
 const RIDE_HOLD_MS = 60_000;
-const STILL_M = 4;
-const LEAVE_M = 12;
-const WALKING_MPS = 0.8;
 const SAY_MS = 6000;
 const DEG = Math.PI / 180;
 
@@ -188,8 +184,7 @@ export async function startApp(): Promise<void> {
   let rodeAt = 0;
   let signal: 'weak' | 'lost' | null = null;
   let mood: Mood | null = null;
-  /** Where and since when (frame clock) he stands still. */
-  let stillAt: { lon: number; lat: number; t: number } | null = null;
+  const stand = new Stand();
   let sayPos = '';
   let revealTimer = 0;
   let sessionTimer = 0;
@@ -548,8 +543,7 @@ export async function startApp(): Promise<void> {
     else if (verdict.kind === 'walk' || Date.now() - rodeAt > RIDE_HOLD_MS) rodeAt = 0;
     view.puck.riding(rodeAt > 0);
     view.puck.faint = signal !== null;
-    // At walking pace by the GPS's own speed, a turn back within a few metres is no stand.
-    if ((fix.speed ?? 0) > WALKING_MPS) stillAt = null;
+    stand.fix(fix.speed);
     if (verdict.kind === 'walk') {
       const { from, to } = verdict;
       session.distanceM += verdict.distM;
@@ -617,7 +611,7 @@ export async function startApp(): Promise<void> {
     weakSince = 0;
     rodeAt = 0;
     signal = null;
-    stillAt = null;
+    stand.reset();
     setMood(null);
     view.puck.riding(false);
     view.puck.faint = false;
@@ -834,12 +828,10 @@ export async function startApp(): Promise<void> {
       fast ||= view.camera.settling;
       // The light comes from you and points where you look (compass), else where you walk.
       const light = sight.frame(now, f);
-      const stillR = stillAt && now - stillAt.t >= CLOSE_S * 1000 ? LEAVE_M : STILL_M;
-      if (!stillAt || distanceM(stillAt.lon, stillAt.lat, f.lon, f.lat) > stillR) stillAt = { lon: f.lon, lat: f.lat, t: now };
-      const stillS = (now - stillAt.t) / 1000;
-      // Close up, GPS drift no longer walks him: he stands and looks around, then dozes off.
-      view.puck.set({ lon: f.lon, lat: f.lat, heading: f.heading, walking: f.moving && stillS < CLOSE_S });
-      setMood(moodOf(rodeAt > 0, signal, stillS, (session?.distanceM ?? 0) > 0, view.puck.asleep));
+      const standing = stand.frame(f.lon, f.lat, now);
+      // Standing, GPS drift no longer walks him: he looks around in his close-up, then dozes off.
+      view.puck.set({ lon: f.lon, lat: f.lat, heading: f.heading, walking: f.moving && !standing });
+      setMood(moodOf(rodeAt > 0, signal, standing, (session?.distanceM ?? 0) > 0, view.puck.asleep));
       if (mood) placeSay();
       view.fog.setLantern(light);
       moving = f.moving || light.settling;

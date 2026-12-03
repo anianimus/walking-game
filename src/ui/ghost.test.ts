@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLAIM_S, CLOSE_S, faint, type Feeling, mixPose, moodOf, poseAt, SAY, SLEEP_S, WALKERS, type Walker } from './ghost';
+import { CLAIM_S, faint, type Feeling, mixPose, moodOf, poseAt, SAY, WALKERS, type Walker } from './ghost';
 
 const face = (k: Feeling, t = 0.5, calm = false) => JSON.stringify(poseAt(k, t, 1, calm).face);
 
@@ -38,15 +38,15 @@ describe('the ghost light', () => {
   });
 
   it('says the most pressing thing: riding, the signal, then standing still a while', () => {
-    expect(moodOf(true, 'weak', 20, true, true)).toBe('ride');
-    expect(moodOf(false, 'weak', 20, true, true)).toBe('weak');
-    expect(moodOf(false, 'lost', 0, true, false)).toBe('lost');
-    expect(moodOf(false, null, CLOSE_S - 0.1, true, false)).toBeNull();
-    expect(moodOf(false, null, CLOSE_S + 0.1, false, false)).toBe('ready');
-    expect(moodOf(false, null, CLOSE_S + 0.1, true, false)).toBe('still');
-    expect(moodOf(false, null, SLEEP_S + 0.1, true, true)).toBe('sleep');
+    expect(moodOf(true, 'weak', true, true, true)).toBe('ride');
+    expect(moodOf(false, 'weak', true, true, true)).toBe('weak');
+    expect(moodOf(false, 'lost', false, true, false)).toBe('lost');
+    expect(moodOf(false, null, false, true, false)).toBeNull();
+    expect(moodOf(false, null, true, false, false)).toBe('ready');
+    expect(moodOf(false, null, true, true, false)).toBe('still');
+    expect(moodOf(false, null, true, true, true)).toBe('sleep');
     // A tap woke him: he says he takes a break again, not "Zzz".
-    expect(moodOf(false, null, SLEEP_S + 0.1, true, false)).toBe('still');
+    expect(moodOf(false, null, true, true, false)).toBe('still');
     for (const words of Object.values(SAY)) expect(words.split('\n')).toHaveLength(2);
   });
 
