@@ -3,13 +3,14 @@ import type { Block } from '../core/blocks';
 import { newFilterState, stepFilter, type FilterState } from '../core/gpsFilter';
 import { Motion } from '../core/motion';
 import { Progress, toStoredHouse, toStoredLit } from '../core/progress';
+import { estimateSteps, formatDistance, formatDurationWords } from '../core/stats';
 import type { Building, Fix, LitHouse, LitPiece, Piece, WalkRecord } from '../core/types';
 import { WalkAlong, type Walked } from '../core/walkAlong';
 import { SightController } from './sightController';
 import { StreetGraph } from '../data/graph';
 import { TileSource, type GraphTile } from '../data/tiles';
 import { POS_KEY, WALKING_KEY, refreshTemplate } from '../data/tileUrl';
-import { distanceM, expandBBox, polylineDistanceM, projectOnPolylineM } from '../geo/geo';
+import { distanceM, expandBBox, polylineDistanceM, projectOnPolylineM, type BBox } from '../geo/geo';
 import { pageTime } from '../map/fog/fogLayer';
 import { LONG_AGO } from '../map/fog/geometry';
 import { EARTH_CIRCUMFERENCE_M } from '../map/gl';
@@ -25,7 +26,9 @@ import { WakeLockKeeper } from '../platform/wakeLock';
 import { nightTheme } from '../theme';
 import { Hud } from '../ui/hud';
 import { applySettings, loadSettings, SettingsSheet } from '../ui/settings';
+import { drawShareCard, shareFile } from '../ui/shareCard';
 import { Splash } from '../ui/splash';
+import { badgeOf, heroOf } from '../ui/summaryText';
 import { Toasts } from '../ui/toast';
 
 /** The walk in progress. Saved as it goes, so a reload mid-walk carries on. */
@@ -75,6 +78,19 @@ function sessionAsWalk(s: ActiveSession, now: number): WalkRecord {
     newLenM: s.newLenM,
     newStreets: [...s.newStreets],
   };
+}
+
+/** The box around a walk's steps [aLon, aLat, bLon, bLat, radius, ...], or null before its first step. */
+function segsBBox(g: readonly number[]): BBox | null {
+  if (g.length < 5) return null;
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  for (let i = 0; i < g.length; i += 5) {
+    w = Math.min(w, g[i], g[i + 2]);
+    e = Math.max(e, g[i], g[i + 2]);
+    s = Math.min(s, g[i + 1], g[i + 3]);
+    n = Math.max(n, g[i + 1], g[i + 3]);
+  }
+  return [w, s, e, n];
 }
 
 function readJson<T>(key: string): T | null {
@@ -146,6 +162,8 @@ export async function startApp(): Promise<void> {
   /** Blocks unlocked on this walk: houses beside them that load later still light up. */
   const walkBlocks = new Set<string>();
   let walks: WalkRecord[] = [];
+  /** The share image of the last walk's summary (ADR 0028). */
+  let card: Promise<File> | null = null;
   let session: ActiveSession | null = null;
   let walkAlong: WalkAlong | null = null;
   let here: Fix | null = null;
@@ -639,6 +657,7 @@ export async function startApp(): Promise<void> {
     s.newStreets = streetsByLength(s);
     const rec = sessionAsWalk(s, provider.now());
     const kept = rec.distanceM >= CONFIG.minSavedWalkM || rec.newPieces > 0;
+    const before = walks.slice();
     if (kept) {
       walks.push(rec);
       await storage.putMany('walks', [rec]);
@@ -648,8 +667,13 @@ export async function startApp(): Promise<void> {
     await storage.delete('meta', 'activeSession');
     provider.reset?.();
     hud.hideAll();
-    if (showSummary) splash.summary({ walk: rec, newHouses: s.newHouses ?? 0 });
-    else splash.intro();
+    if (showSummary) {
+      const badge = kept ? badgeOf(rec, before, progress.streetsMet) : null;
+      const steps = estimateSteps(walks.reduce((m, w) => m + w.distanceM, 0));
+      const far = { streets: progress.streetsMet, steps, walks: walks.length };
+      splash.summary({ walk: rec, newHouses: s.newHouses ?? 0, badge, far });
+      card = shareCardOf(s, rec, badge);
+    } else splash.intro();
     splash.overMap(view.isArmed);
     splash.show();
     if (showSummary) frameWalk(s);
@@ -686,17 +710,35 @@ export async function startApp(): Promise<void> {
     splash.message(LOCATION_OFF);
   }
 
+  /**
+   * The share image of the walk that just ended (ADR 0028), drawn once the camera has settled
+   * behind the summary, so a tap on Share hands it over at once.
+   */
+  function shareCardOf(s: ActiveSession, rec: WalkRecord, badge: string | null): Promise<File> {
+    const box = segsBBox(s.segs);
+    const time = formatDurationWords(rec.durationMs);
+    return new Promise((ok) => setTimeout(ok, 1600)).then(() =>
+      drawShareCard(
+        {
+          pieces: box ? progress.lit.query(expandBBox(box, 300)) : [],
+          walkId: rec.id,
+          bbox: box && expandBBox(box, 30),
+          badge,
+          hero: heroOf(rec),
+          line: rec.newStreets.length ? `${formatDistance(rec.distanceM)} · ${time}` : time,
+          streets: progress.streetsMet,
+          walker: view.puck.walker,
+        },
+        nightTheme,
+      ),
+    );
+  }
+
   /** Behind the summary, pull back to show the streets this walk went along. */
   function frameWalk(s: ActiveSession): void {
-    const g = s.segs;
-    if (g.length < 5) return;
-    let w = Infinity, so = Infinity, e = -Infinity, n = -Infinity;
-    for (let i = 0; i < g.length; i += 5) {
-      w = Math.min(w, g[i], g[i + 2]);
-      e = Math.max(e, g[i], g[i + 2]);
-      so = Math.min(so, g[i + 1], g[i + 3]);
-      n = Math.max(n, g[i + 1], g[i + 3]);
-    }
+    const box = segsBBox(s.segs);
+    if (!box) return;
+    const [w, so, e, n] = box;
     // Into the space above the summary card.
     const h = view.map.getContainer().clientHeight;
     const cardTop = document.querySelector('.wl-card')?.getBoundingClientRect().top ?? h * 0.45;
@@ -767,6 +809,7 @@ export async function startApp(): Promise<void> {
 
   // ---- Start ----
   splash.onStart(() => startWalk());
+  splash.onShare(() => void card?.then(shareFile).catch((e) => console.warn('Share failed', e)));
   boot.app = { start: startWalk };
 
   // The iPhone app may have recorded more of the walk than the page saved (screen locked).

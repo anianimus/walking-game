@@ -84,7 +84,7 @@ Every change keeps these invariants:
 - `src/data/`: tile decoder and parser, tile source, street graph. `tileUrl.ts` is the one place the tile URL lives.
 - `src/platform/`: the iPhone app's location, the demo walk, wake lock, storage, compass.
 - `src/map/`: style, GPU fog, shadows, seen memory, walker, follow camera, street names in their moon tints.
-- `src/ui/`: start screen, settings, walk stats, notices, Mr Sparkles the ghost light (or the moth or snail the walker picks) and how he feels.
+- `src/ui/`: start screen, settings, walk stats and the share image, notices, Mr Sparkles the ghost light (or the moth or snail the walker picks) and how he feels.
 - `src/app/`: the controller.
 - `index.html`: the start screen with Mr Sparkles in the fog, its CSS and its scripts, inline.
 - `ios/`: the Xcode project and the native GPS plugin.
