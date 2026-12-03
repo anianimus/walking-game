@@ -129,6 +129,7 @@ The app asks only for *While Using* permission: a walk you started counts as usi
   Every street shows faintly through the fog, so you can see where you could go.
 - **Your walk.**
   The moon button at the top of the start screen opens a sheet that picks who walks, the ghost light, a moon moth or a lantern snail, and how far the flashlight reaches: 70 to 150 m long and 30° to 80° wide, by dragging the corner of a picture of the beam.
+  During a walk, the button comes and goes with the card a tap on the map shows, and a change applies at once while the walk goes on (ADR 0028).
   It changes only what you see and remember, never what lights a street, and stays on the phone as `wl-settings` in `localStorage` (ADR 0022).
   The beam in the start screen's fog scene follows it too, a pixel a metre, through `--wl-reach` and `--wl-half` on `<html>`.
 - **Line of sight.**

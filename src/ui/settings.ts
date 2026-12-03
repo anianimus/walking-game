@@ -83,7 +83,7 @@ const HOUSES: number[][] = [];
 
 /**
  * The settings sheet, "Your walk": its markup is in index.html, opened by the moon button on the
- * start screen. The characters are cards; the flashlight is a picture of the beam whose bright
+ * start screen, and during a walk with the tap card (ADR 0028). The characters are cards; the flashlight is a picture of the beam whose bright
  * corner you drag, up for reach and sideways for width, with two sliders for the keyboard and
  * screen readers. In the demo, it can also clear the lit streets (ADR 0025).
  */
