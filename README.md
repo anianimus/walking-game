@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" width="128" height="128" alt="Mr Sparkles app icon: the ghost light on a night street, a lilac thread lit behind him and his beam lighting the street ahead.">
+  <img src="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" width="128" height="128" alt="Mr Sparkles app icon: a walker on a night street, a lit trail behind and a beam lighting the street ahead.">
 </p>
 
 <h1 align="center">Mr Sparkles</h1>
@@ -21,8 +21,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/start.jpg" width="250" alt="The start screen: the ghost light in the fog over the West Village, with his trail lit behind him and his beam ahead, and the hint Tap anywhere to start.">
-  <img src="docs/images/walk.jpg" width="250" alt="Mid-walk: the ghost on Hudson Street. Jane, Greenwich and Bank Streets around one block are lit, and the streets below and to the right are still dark.">
+  <img src="docs/images/start.jpg" width="250" alt="The start screen: the walker in the fog over the West Village, with a lit trail behind and a beam ahead, and the hint Tap anywhere to start.">
+  <img src="docs/images/walk.jpg" width="250" alt="Mid-walk: the walker on Hudson Street. Jane, Greenwich and Bank Streets around one block are lit, and the streets below and to the right are still dark.">
   <img src="docs/images/stats.jpg" width="250" alt="A tap on the map shows the walk so far: 22:16, 2.09 km and 2,793 steps, with an End button. Bank Street is lit; West 11th Street ahead is still dark.">
 </p>
 
@@ -36,19 +36,15 @@ When you walk along a street, that street, its name and its houses light up, and
 The dark streets show where you have not walked yet.
 
 Before each walk, the start screen shows your walker in the fog with the hint "Tap anywhere to start".
-Drag the walker to move him, or tap anywhere to start the walk.
+Drag the walker to move it, or tap anywhere to start the walk.
 During the walk you see the map, your walker and the beam of your flashlight.
 
 ## Who walks
 
-<p align="center">
-  <img src="docs/images/ghost-moods.png" width="760" alt="The ghost light, a small lilac ghost, in five moods: walking, leaning into the walk; a new street, stretched tall and glowing; standing, looking around; dozing, sunk low and dim; and tapped, wobbling and dizzy.">
-</p>
-
 Your walker is you on the map.
-Pick one of three in the settings: the ghost light, the moon moth or the lantern snail.
-Each one shows what happens on the walk: he leans when you walk, glows when a new street lights, looks around when you stop, dozes when you stand still for a long time, and wobbles when you tap him.
-With reduced motion on, only his face changes.
+Pick your walker in the settings.
+The walker shows what happens on the walk: it leans when you walk, glows when a new street lights, looks around when you stop, dozes when you stand still for a long time, and wobbles when you tap it.
+With reduced motion on, only its face changes.
 
 ---
 
