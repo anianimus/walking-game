@@ -54,6 +54,7 @@ Features and fixes inside an existing decision need no ADR.
 
 Mr Sparkles is a walking motivator: the city starts in fog, and every street you walk lights up for good in one of four moon tints, with its houses and its name (ADR 0019).
 It is one web app: in its native iPhone shell it records real walks, and in any browser it is a demo that walks a scripted loop through the West Village in New York and then wanders on, unlit streets first, for as long as it is open (ADR 0013, ADR 0021).
+Once a street is lit, each demo walk wanders from the loop's start instead, and the demo's settings can clear its lit streets (ADR 0025).
 
 Every change keeps these invariants:
 

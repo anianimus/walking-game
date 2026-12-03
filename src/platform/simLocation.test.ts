@@ -73,4 +73,19 @@ describe('createSimLocation', () => {
     expect(last.speed).toBeGreaterThan(0);
     expect(toX(last.lon)).toBeGreaterThan(45);
   });
+
+  it('wanders from the start instead of the route once something is lit', async () => {
+    vi.useFakeTimers();
+    // A 50 m route east; legs go 20 m north from wherever the last one ended.
+    const route = [...pt(0, 0), ...pt(50, 0)];
+    const sim = createSimLocation(10, route, (lon, lat) => [lon, lat, lon, lat + 20 / M.lat], () => false);
+    const fixes: Fix[] = [];
+    const stop = sim.watch((f) => fixes.push(f), () => {});
+    await Promise.resolve();
+    vi.advanceTimersByTime(1000); // 10 steps of ~1.4 m
+    stop();
+    const last = fixes[fixes.length - 1];
+    expect(toY(last.lat)).toBeGreaterThan(8);
+    expect(Math.abs(toX(last.lon))).toBeLessThan(4);
+  });
 });

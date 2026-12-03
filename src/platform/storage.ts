@@ -149,6 +149,16 @@ export async function openStorage(name = DB_NAME): Promise<Storage> {
   }
 }
 
+/** Forgets the database `name` for good (the demo's Clear lit streets, ADR 0025); open ones close first. */
+export function deleteStorage(name: string): Promise<void> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.deleteDatabase(name);
+    r.onsuccess = () => resolve();
+    r.onerror = () => reject(r.error);
+  });
+}
+
 /**
  * Ask the browser not to evict what you lit under storage pressure ("lit forever"). Called once
  * there is something worth keeping: Firefox asks you about it, so not at the first start.
