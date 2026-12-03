@@ -3,7 +3,7 @@ import type { Block } from '../core/blocks';
 import type { Fix } from '../core/types';
 import { bboxOfCoords, metresPerDegree } from '../geo/geo';
 import { GridIndex } from '../geo/spatialIndex';
-import { createSimLocation, nextBlock } from './simLocation';
+import { createSimLocation, MOMENTS, nextBlock } from './simLocation';
 
 // A made-up crossing near Sheridan Square, New York, in ground metres (x east, y north).
 const LON0 = -74.0028, LAT0 = 40.7336, M = metresPerDegree(LAT0);
@@ -72,6 +72,26 @@ describe('createSimLocation', () => {
     const last = fixes[fixes.length - 1];
     expect(last.speed).toBeGreaterThan(0);
     expect(toX(last.lon)).toBeGreaterThan(45);
+  });
+
+  it('stands, rides and loses its signal in its windows, so Mr Sparkles shows them', async () => {
+    vi.useFakeTimers();
+    // A 2 km route east: it never ends in this test.
+    const sim = createSimLocation(10, [...pt(0, 0), ...pt(2000, 0)]);
+    const fixes: Fix[] = [];
+    const stop = sim.watch((f) => fixes.push(f), () => {});
+    await Promise.resolve();
+    vi.advanceTimersByTime(26_000); // 260 steps
+    stop();
+    // fixes[i] is the fix after step i of the clock (the first comes at once).
+    const at = (i: number) => fixes[i];
+    const mid = ([a, b]: readonly [number, number]) => Math.floor((a + b) / 2);
+    expect(at(mid(MOMENTS.stand)).speed).toBe(0);
+    expect(toX(at(MOMENTS.stand[1] - 1).lon)).toBeCloseTo(toX(at(MOMENTS.stand[0] + 1).lon), -1);
+    expect(at(mid(MOMENTS.ride)).speed).toBeGreaterThan(6);
+    expect(at(mid(MOMENTS.weak)).acc).toBeGreaterThan(35);
+    expect(at(MOMENTS.weak[0] - 2).acc).toBeLessThan(35);
+    expect(at(30).speed).toBeCloseTo(1.4, 5);
   });
 
   it('wanders from the start instead of the route once something is lit', async () => {

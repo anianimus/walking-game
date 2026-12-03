@@ -5,6 +5,8 @@ import { distanceM } from '../geo/geo';
 /** Time constant of the slide back to you, and of zoom changes (s). */
 const ACQUIRE_TAU = 0.25;
 const ZOOM_TAU = 0.35;
+/** Close up on Mr Sparkles, the camera is this many zoom levels nearer (ADR 0032). */
+const CLOSE_ZOOM = 1.4;
 
 /**
  * Keeps you in the middle of the map while you walk, every frame, so the map glides with you
@@ -22,6 +24,8 @@ export class FollowCamera {
   private targetZoom: number | null = null;
   private lastT = 0;
   private holdUntil = 0;
+  /** Close up: the walker's zoom it steps back to; null: not close. */
+  private openZoom: number | null = null;
 
   constructor(private map: MlMap) {
     map.on('dragstart', () => {
@@ -38,6 +42,8 @@ export class FollowCamera {
     map.on('zoomend', () => {
       if (!this.userZooming) return;
       this.userZooming = false;
+      // A pinch during a close-up keeps the walker's zoom: it no longer steps back after.
+      this.openZoom = null;
       this.targetZoom = map.getZoom();
       this.acquiring = true;
       if (this.mode === 'free') this.resumeAt = Math.min(this.resumeAt, performance.now() + CONFIG.followResumeMs);
@@ -61,6 +67,7 @@ export class FollowCamera {
   start(zoom: number): void {
     this.mode = 'follow';
     this.acquiring = true;
+    this.openZoom = null;
     this.targetZoom = zoom;
     this.resumeAt = Infinity;
     this.aroundCenter(true);
@@ -77,8 +84,21 @@ export class FollowCamera {
 
   stop(): void {
     this.mode = 'off';
+    this.openZoom = null;
     this.targetZoom = null;
     this.aroundCenter(false);
+  }
+
+  /** Mr Sparkles has something to say: zoom in on him, or back out (ADR 0032). */
+  closeUp(on: boolean): void {
+    if (on === (this.openZoom !== null) || this.targetZoom === null) return;
+    if (on) {
+      this.openZoom = this.targetZoom;
+      this.targetZoom = Math.min(this.map.getMaxZoom(), this.targetZoom + CLOSE_ZOOM);
+    } else {
+      this.targetZoom = this.openZoom;
+      this.openZoom = null;
+    }
   }
 
   private aroundCenter(on: boolean): void {

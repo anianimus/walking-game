@@ -24,6 +24,7 @@ import { SIM_ROUTE } from '../platform/simRoute';
 import { deleteStorage, openStorage, persistStorage } from '../platform/storage';
 import { WakeLockKeeper } from '../platform/wakeLock';
 import { nightTheme } from '../theme';
+import { CLOSE_S, moodOf, type Mood, SAY } from '../ui/ghost';
 import { Hud } from '../ui/hud';
 import { applySettings, loadSettings, SettingsSheet } from '../ui/settings';
 import { drawShareCard, shareFile } from '../ui/shareCard';
@@ -65,6 +66,15 @@ const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
 const STALE_WALK_MS = 3 * 3600_000;
 /** How long Start waits for your first position before showing the map anyway. */
 const FIRST_FIX_WAIT_MS = 8000;
+/**
+ * Mr Sparkles' moods (ADR 0032): he rides until a walked step, or this long without a fast one; he
+ * stands still while he stays this close (m) to one place, whatever GPS noise nudges him, and the
+ * GPS speed stays under walking pace (m/s); his bubble stays up this long (ms).
+ */
+const RIDE_HOLD_MS = 60_000;
+const STILL_M = 4;
+const WALKING_MPS = 0.8;
+const SAY_MS = 6000;
 const DEG = Math.PI / 180;
 
 function sessionAsWalk(s: ActiveSession, now: number): WalkRecord {
@@ -152,6 +162,8 @@ export async function startApp(): Promise<void> {
   const splash = new Splash();
   const hud = new Hud(() => void endWalk());
   const toasts = new Toasts();
+  const say = new Toasts('wl-say');
+  const sayEl = document.getElementById('wl-say')!;
 
   // ---- State ----
   const progress = new Progress();
@@ -170,6 +182,13 @@ export async function startApp(): Promise<void> {
   let stopWatch: (() => void) | null = null;
   let ready = false;
   let weakSince = 0;
+  /** When the filter last said a vehicle (0: not riding), a weak or lost signal, and his mood. */
+  let rodeAt = 0;
+  let signal: 'weak' | 'lost' | null = null;
+  let mood: Mood | null = null;
+  /** Where and since when (frame clock) he stands still. */
+  let stillAt: { lon: number; lat: number; t: number } | null = null;
+  let sayPos = '';
   let revealTimer = 0;
   let sessionTimer = 0;
   let litTimer = 0;
@@ -501,6 +520,7 @@ export async function startApp(): Promise<void> {
   function onFix(fix: Fix): void {
     here = fix;
     toasts.clear('gps');
+    if (signal === 'lost') signal = null;
     if (!view.isArmed) view.arm();
     tiles.ensureAround(fix.lon, fix.lat);
     savePos(fix);
@@ -514,16 +534,20 @@ export async function startApp(): Promise<void> {
     session.lastFix = fix;
     const { state, verdict } = stepFilter(session.filter, fix);
     session.filter = state;
+    // A weak signal for a while, or riding: Mr Sparkles fades, or takes the tram, and says so.
     if (verdict.kind === 'reject' && verdict.reason === 'accuracy') {
       weakSince ||= Date.now();
-      if (Date.now() - weakSince > 8000) {
-        toasts.show('weak', `Weak GPS (±${Math.round(fix.acc)} m). Streets light up again once it sharpens.`, 'warn');
-      }
+      if (Date.now() - weakSince > 8000) signal = 'weak';
     } else if (verdict.kind !== 'reject') {
       weakSince = 0;
-      toasts.clear('weak');
+      if (signal === 'weak') signal = null;
     }
-    if (verdict.kind === 'vehicle') toasts.show('fast', 'Moving fast. Lighting pauses while you ride.', 'info', 8000);
+    if (verdict.kind === 'vehicle') rodeAt = Date.now();
+    else if (verdict.kind === 'walk' || Date.now() - rodeAt > RIDE_HOLD_MS) rodeAt = 0;
+    view.puck.riding(rodeAt > 0);
+    view.puck.faint = signal !== null;
+    // At walking pace by the GPS's own speed, a turn back within a few metres is no stand.
+    if ((fix.speed ?? 0) > WALKING_MPS) stillAt = null;
     if (verdict.kind === 'walk') {
       const { from, to } = verdict;
       session.distanceM += verdict.distM;
@@ -553,7 +577,12 @@ export async function startApp(): Promise<void> {
     }
     if (!session) return;
     if (e.kind === 'unavailable') toasts.show('gps', 'No GPS signal yet. Check that Location is on.', 'warn');
-    else toasts.show('gps', motion.hasFix ? 'GPS signal lost. Looking for it…' : 'Finding you…');
+    else if (!motion.hasFix) toasts.show('gps', 'Finding you…');
+    else {
+      // He is on the map: he fades and says so (ADR 0032).
+      signal = 'lost';
+      view.puck.faint = true;
+    }
   }
 
   /**
@@ -584,6 +613,12 @@ export async function startApp(): Promise<void> {
     clearTimeout(revealTimer);
     toasts.clear();
     weakSince = 0;
+    rodeAt = 0;
+    signal = null;
+    stillAt = null;
+    setMood(null);
+    view.puck.riding(false);
+    view.puck.faint = false;
     motion.reset();
     view.puck.set(null);
     view.fog.setLantern(null);
@@ -750,6 +785,25 @@ export async function startApp(): Promise<void> {
     });
   }
 
+  /** He has something to say (ADR 0032): close up, with his bubble; nothing, and he steps back. */
+  function setMood(m: Mood | null): void {
+    if (m === mood) return;
+    if (!m !== !mood) {
+      view.camera.closeUp(!!m);
+      view.puck.closeUp(!!m);
+    }
+    mood = m;
+    if (m) say.show(m, SAY[m], m === 'weak' || m === 'lost' ? 'warn' : 'info', SAY_MS);
+    else say.clear();
+  }
+
+  /** His bubble's tail on his head, once a frame while he has something to say. */
+  function placeSay(): void {
+    const p = view.puck.top();
+    const pos = p ? `${p.x.toFixed(1)}px ${p.y.toFixed(1)}px` : '';
+    if (pos !== sayPos) sayEl.style.translate = sayPos = pos;
+  }
+
   // ---- Drawing ----
   let lastDraw = 0;
   let fast = true;
@@ -778,7 +832,12 @@ export async function startApp(): Promise<void> {
       fast ||= view.camera.settling;
       // The light comes from you and points where you look (compass), else where you walk.
       const light = sight.frame(now, f);
-      view.puck.set({ lon: f.lon, lat: f.lat, heading: f.heading, walking: f.moving });
+      if (!stillAt || distanceM(stillAt.lon, stillAt.lat, f.lon, f.lat) > STILL_M) stillAt = { lon: f.lon, lat: f.lat, t: now };
+      const stillS = (now - stillAt.t) / 1000;
+      // Close up, GPS drift no longer walks him: he stands and looks around, then dozes off.
+      view.puck.set({ lon: f.lon, lat: f.lat, heading: f.heading, walking: f.moving && stillS < CLOSE_S });
+      setMood(moodOf(rodeAt > 0, signal, stillS, (session?.distanceM ?? 0) > 0, view.puck.asleep));
+      if (mood) placeSay();
       view.fog.setLantern(light);
       moving = f.moving || light.settling;
       // Turning to look around: the beam and its shadows follow at full speed.

@@ -432,8 +432,48 @@
       }
       .wl-toast[hidden] { display: block; opacity: 0; visibility: hidden; transform: translate(-50%, -12px); transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s; }
       .wl-toast[data-kind='warn'] { border-color: rgba(242, 196, 214, 0.45); }
+      /* Mr Sparkles' bubble (ADR 0032): the toast's card over his head, its tail on him. The app
+         moves it to him with `translate`; it pops from its tail once he has come close. */
+      .wl-say {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 4;
+        width: max-content;
+        max-width: min(72vw, 250px);
+        padding: 10px 14px 11px;
+        border-radius: 16px;
+        background: rgba(24, 24, 54, 0.92);
+        border: 1px solid rgba(220, 216, 255, 0.3);
+        box-shadow: 0 10px 30px rgba(6, 6, 20, 0.5);
+        font-size: 15px;
+        line-height: 1.35;
+        text-align: center;
+        text-wrap: balance;
+        color: var(--ink);
+        pointer-events: none;
+        transform: translate(-50%, calc(-100% - 14px));
+        transform-origin: 50% 100%;
+        transition: opacity 0.22s ease 0.3s, transform 0.32s cubic-bezier(0.3, 1.5, 0.5, 1) 0.3s, visibility 0s linear 0s;
+      }
+      .wl-say::first-line { font-weight: 600; color: #fff; }
+      .wl-say::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: -7px;
+        width: 12px;
+        height: 12px;
+        background: rgba(24, 24, 54, 0.98);
+        border-right: 1px solid rgba(220, 216, 255, 0.3);
+        border-bottom: 1px solid rgba(220, 216, 255, 0.3);
+        border-bottom-right-radius: 3px;
+        transform: translateX(-50%) rotate(45deg);
+      }
+      .wl-say[hidden] { display: block; opacity: 0; visibility: hidden; transform: translate(-50%, calc(-100% - 6px)) scale(0.86); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s; }
+      .wl-say[data-kind='warn'], .wl-say[data-kind='warn']::after { border-color: rgba(242, 196, 214, 0.55); }
       @media (prefers-reduced-motion: reduce) {
-        .wl-splash, .wl-splash::before, .wl-hud, .wl-toast, .wl-credit { transition: none; }
+        .wl-splash, .wl-splash::before, .wl-hud, .wl-toast, .wl-say, .wl-credit { transition: none; }
       }
       /* ---- Settings (ADR 0022, ADR 0028): a moon button opens "Your walk", on the start screen
          and, during a walk, with the tap card. ---- */
@@ -633,6 +673,7 @@
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
     </p>
     <div class="wl-toast" id="wl-toast" role="status" aria-live="polite" hidden></div>
+    <div class="wl-say" id="wl-say" role="status" aria-live="polite" hidden></div>
 
     <script>
       // A tap on Start before the app has loaded still starts at once: the app starts the walk as
