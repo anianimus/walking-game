@@ -628,9 +628,10 @@
         go.addEventListener('click', function () {
           // Turn the phone to look around: on iPhone the compass needs permission, which a page
           // may only ask for in a tap, so it asks on every Start tap until it has it (the iPhone
-          // app grants it without asking). The demo's beam follows it too. Its answer: B.orient.
+          // app grants it without asking). The demo reads nothing live from the phone and never
+          // asks (ADR 0027). Its answer: B.orient.
           var DOE = window.DeviceOrientationEvent;
-          if (B.orient !== 'granted' && DOE && typeof DOE.requestPermission === 'function') {
+          if (!B.sim && B.orient !== 'granted' && DOE && typeof DOE.requestPermission === 'function') {
             try {
               DOE.requestPermission().then(
                 function (s) {

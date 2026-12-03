@@ -10,7 +10,7 @@ import { bearingDeg, distanceM, metresPerDegree } from '../geo/geo';
 import { pageTime } from '../map/fog/fogLayer';
 import { LONG_AGO, latOfWm, lonOfWm, wmX, wmY } from '../map/fog/geometry';
 import type { MapView } from '../map/mapView';
-import { createCompass } from '../platform/compass';
+import type { Compass } from '../platform/compass';
 import type { Storage } from '../platform/storage';
 import type { Theme } from '../theme';
 
@@ -64,7 +64,6 @@ export class SightController {
   /** Walls around replayed fixes, apart from the ones around you the shadows use. */
   private replayWalls = new OccluderCache();
   private occVersion = -1;
-  private compass = createCompass();
   private fusion = new HeadingFusion();
   private lastLiveLook = 0;
   /** Replayed looks (screen was off), done a few per frame. */
@@ -85,6 +84,8 @@ export class SightController {
     private graph: StreetGraph,
     private source: TileSource,
     private isLit: (houseId: string) => boolean,
+    /** The phone's compass; none in the demo, whose beam follows the demo walk (ADR 0027). */
+    private compass: Compass | null,
   ) {
     this.memory = new SeenMemory(theme);
   }
@@ -104,7 +105,7 @@ export class SightController {
   }
 
   start(): void {
-    this.compass.start();
+    this.compass?.start();
     this.lastLiveLook = 0;
   }
 
@@ -113,12 +114,13 @@ export class SightController {
    * tap: the next tap on the map turns it on.
    */
   askOnNextTap(): void {
-    if (!this.compass.supported) return;
-    document.addEventListener('click', () => void this.compass.requestPermission(), { once: true, capture: true });
+    const c = this.compass;
+    if (!c?.supported) return;
+    document.addEventListener('click', () => void c.requestPermission(), { once: true, capture: true });
   }
 
   stop(): void {
-    this.compass.stop();
+    this.compass?.stop();
     this.fusion.reset();
     this.pending = [];
     this.replays = [];
@@ -137,7 +139,7 @@ export class SightController {
     // The demo looks along true headings; a real compass reads magnetic ones.
     const reading = sim !== null
       ? { heading: sim - this.fusion.declination, accuracy: 5, t: now }
-      : this.compass.read(now);
+      : (this.compass?.read(now) ?? null);
     const h = this.fusion.update(now, gps, reading);
 
     const occ = this.wallsAround(f.lon, f.lat);
