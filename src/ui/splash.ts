@@ -13,7 +13,7 @@ export interface WalkSummary {
 
 /**
  * The one screen besides the map: one hint and no visible button, where a tap anywhere is Start,
- * over your map or, before your first walk, over Mr Sparkles in the fog (ADR 0023). Its markup
+ * over Mr Sparkles in the fog before every walk (ADR 0023, ADR 0027). Its markup
  * and that scene live in index.html so they paint before any script loads; this drives the
  * screen once the app is up.
  * After a walk it shows, over the map, how far you went and what the walk lit.
@@ -42,11 +42,9 @@ export class Splash {
     (document.activeElement as HTMLElement | null)?.blur?.();
   }
 
-  /** Nothing of the map shows: no map yet, or, in the demo before a walk, Mr Sparkles in the fog over it (ADR 0025). */
+  /** Nothing of the map shows: before every walk, Mr Sparkles in the fog covers it (ADR 0027). */
   get coversMap(): boolean {
-    if (!this.visible) return false;
-    if (html.classList.contains('wl-sim')) return !this.card.classList.contains('wl-summary');
-    return !html.classList.contains('wl-has-map');
+    return this.visible && !this.card.classList.contains('wl-summary');
   }
 
   /** The map is drawn behind the screen (there is somewhere to show). */
