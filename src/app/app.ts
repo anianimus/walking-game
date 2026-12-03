@@ -211,7 +211,8 @@ export async function startApp(): Promise<void> {
     // The demo can start dark again (ADR 0025); the iPhone app's lit streets are for good.
     sim ? () => void clearDemo() : undefined,
   );
-  // During a demo walk, buttons on the map pick what it does, to see each of his moments (ADR 0034).
+  // During a demo walk, buttons that come with the tap card pick what it does, to see each of his
+  // moments (ADR 0034). A tap on one keeps both up.
   if (demoWalk) {
     const box = document.getElementById('wl-moments')!;
     const press = () => {
@@ -222,6 +223,7 @@ export async function startApp(): Promise<void> {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-moment]');
       if (b) demoWalk.moment = b.dataset.moment as SimMoment;
       press();
+      hud.show();
     });
     press();
   }

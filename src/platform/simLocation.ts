@@ -11,9 +11,10 @@ import { SIM_ROUTE } from './simRoute';
  * still look like walking to the filter. Adds GPS-like noise, an occasional inaccurate fix and
  * one glitch jump to exercise the filters. After the route it wanders block by block, so the
  * walk never stops (ADR 0021); once something is lit, a walk wanders from the route's start
- * instead, so each walk takes another way (ADR 0025). Now and then it stands, rides and loses its
- * signal, so Mr Sparkles shows those moments too (MOMENTS, ADR 0032); its settings can hold one
- * (`moment`, ADR 0034). Position and the held moment survive reloads (sessionStorage).
+ * instead, so each walk takes another way (ADR 0025). It only walks until buttons on the map pick
+ * a moment to hold, or Auto, which stands, rides and loses its signal now and then, so Mr Sparkles
+ * shows those moments (`moment`, MOMENTS, ADR 0032, ADR 0034). Position and the pick survive
+ * reloads (sessionStorage).
  */
 
 /** Keeps the app's first name, as the database does (ADR 0011); `-ny` since the demo moved (ADR 0021). */
@@ -21,7 +22,7 @@ export const SIM_KEY = 'wanderlight-ny';
 const KEY = SIM_KEY;
 const WALK_MPS = 1.4;
 /**
- * The demo's moments (ADR 0032), as [from, to) steps of each CYCLE steps of its clock (a fix a
+ * The demo's moments with Auto (ADR 0032, ADR 0034), as [from, to) steps of each CYCLE steps of its clock (a fix a
  * second): it stands, then walks on with no signal, then rides a tram, then sends fixes too
  * inaccurate to use. The first comes after a minute of walking. The silence stays under the 10 s
  * after which the walker jumps instead of gliding (Motion), and it says so at once, where the
@@ -32,7 +33,7 @@ export const MOMENTS = { stand: [60, 75], lost: [105, 113], ride: [150, 185], we
 const RIDE_MPS = 7.5;
 const WEAK_ACC_M = 48;
 const during = (step: number, [from, to]: readonly [number, number]) => step % CYCLE >= from && step % CYCLE < to;
-/** What the demo walk does (ADR 0034): its moments in their windows, only walking, or one moment held. */
+/** What the demo walk does (ADR 0034): only walking, one moment held, or its moments in their windows. */
 export type SimMoment = 'auto' | 'walk' | keyof typeof MOMENTS;
 /** A block with a point this close to where a leg ends joins it: street lines meet a little apart at some crossings. */
 const JOIN_M = 4;
@@ -47,11 +48,11 @@ interface SimState {
   leg?: number[];
   /** This walk's own wander: two walks from the same lit city part ways. */
   seed?: number;
-  /** Picked in the demo's settings; none: auto. */
+  /** Picked on the map; none: walk. */
   moment?: SimMoment;
 }
 
-/** The demo walk, whose settings pick what it does. */
+/** The demo walk, whose buttons on the map pick what it does. */
 export interface SimLocation extends LocationProvider {
   moment: SimMoment;
 }
@@ -163,7 +164,7 @@ export function createSimLocation(
 
   /** Is the walk in this moment at `step`? */
   const is = (k: keyof typeof MOMENTS, step: number) => {
-    const m = state.moment ?? 'auto';
+    const m = state.moment ?? 'walk';
     return m === 'auto' ? during(step, MOMENTS[k]) : m === k;
   };
 
@@ -190,7 +191,7 @@ export function createSimLocation(
     badge: factor === 1 ? 'SIM' : `SIM ×${factor}`,
     now,
     get moment() {
-      return state.moment ?? 'auto';
+      return state.moment ?? 'walk';
     },
     set moment(m: SimMoment) {
       state.moment = m;
