@@ -139,16 +139,17 @@ export async function startApp(): Promise<void> {
   };
   const sim = boot.sim;
   const key = (k: string) => k + boot.sfx;
-  const provider: LocationProvider = sim
-    ? // After its route, the demo walk wanders the loaded streets, unlit ones first (ADR 0021);
-      // with streets lit, it wanders from the route's start instead (ADR 0025).
-      createSimLocation(
+  // After its route, the demo walk wanders the loaded streets, unlit ones first (ADR 0021);
+  // with streets lit, it wanders from the route's start instead (ADR 0025).
+  const demoWalk = sim
+    ? createSimLocation(
         simFactor(params.get('sim')),
         SIM_ROUTE,
         (lon, lat, heading, r) => nextBlock(graph.blocks.index, lon, lat, heading, (b) => litBlocks.has(b.id), r),
         () => progress.lit.size === 0,
       )
-    : (await import('../platform/nativeLocation')).createNativeLocation();
+    : null;
+  const provider: LocationProvider = demoWalk ?? (await import('../platform/nativeLocation')).createNativeLocation();
   const theme = nightTheme;
   // Who walks and how far the flashlight reaches, picked on the start screen (ADR 0022).
   const settings = loadSettings();
@@ -207,8 +208,9 @@ export async function startApp(): Promise<void> {
       applySettings(theme, s);
       view.puck.walker = s.walker;
     },
-    // The demo can start dark again (ADR 0025); the iPhone app's lit streets are for good.
-    sim ? () => void clearDemo() : undefined,
+    // The demo picks what its walk does (ADR 0034) and can start dark again (ADR 0025); the iPhone
+    // app's lit streets are for good.
+    demoWalk ? { clear: () => void clearDemo(), walk: demoWalk } : undefined,
   );
   // Once the streets around are drawn, show them behind the start screen. Before the first walk
   // (the demo's too), Mr Sparkles waits there in the fog instead (ADR 0012).

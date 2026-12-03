@@ -56,6 +56,7 @@ Mr Sparkles is a walking motivator: the city starts in fog, and every street you
 It is one web app: in its native iPhone shell it records real walks, and in any browser it is a demo that walks a scripted loop through the West Village in New York and then wanders on, unlit streets first, for as long as it is open (ADR 0013, ADR 0021).
 The demo reads nothing live from the phone: no location and no compass, so its beam follows the demo walk (ADR 0027).
 Once a street is lit, each demo walk wanders from the loop's start instead, and the demo's settings can clear its lit streets (ADR 0025).
+The demo's settings also pick what its walk does: Mr Sparkles' moments in turn, only walking, or one moment held, such as standing or no GPS (ADR 0034).
 
 Every change keeps these invariants:
 

@@ -7,7 +7,8 @@ In any browser, Mr Sparkles is a demo: Start walks a scripted loop through the W
 After the loop the demo walk never stops: at the end of each block it takes the next one, an unlit one when there is one (ADR 0021).
 Every five minutes it stands for 15 s, loses its signal for 8 s, rides for 35 s and has a weak signal for 16 s, so you meet Mr Sparkles' close-ups (ADR 0032).
 Once a street is lit, a walk skips the loop and wanders from its start, so each walk takes another way (ADR 0025).
-In the demo, the settings sheet has "Clear lit streets", which starts the demo dark again.
+In the demo, the settings sheet has "Demo walk", which picks what the walk does: Auto meets the moments above in turn, Walk only walks, and Stand, Ride, Weak GPS or No GPS holds that moment until the next pick (ADR 0034).
+It also has "Clear lit streets", which starts the demo dark again.
 Run `npm run dev` and open **http://localhost:5173**, or **http://localhost:5173/?sim=fast** for 10× speed.
 The demo keeps its own records, apart from real walks, and keeps the screen on while it walks.
 Real walks recorded in a browser before it became the demo stay in that browser's storage, and the app no longer shows them.
