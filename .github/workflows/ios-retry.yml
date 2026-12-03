@@ -1,0 +1,50 @@
+name: Retry iPhone app
+
+# GitHub sometimes finds no macOS runner for an ios.yml job in 15 minutes and cancels it before any
+# step runs, so the run fails with nothing wrong in the code. This re-runs such a run, up to three
+# times, while its commit is still the head of its branch: an older commit uploaded again would reach
+# TestFlight as the newest build (ADR 0031).
+on:
+  workflow_run:
+    workflows: [iPhone app]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    # Runs this job re-ran itself are its own loop's business.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.triggering_actor.login != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+    steps:
+      - name: Re-run while no job got a runner
+        run: |
+          for try in 1 2 3; do
+            read -r conclusion attempt < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '"\(.conclusion) \(.run_attempt)"')
+            stuck=$(gh api "repos/$GH_REPO/actions/runs/$RUN/attempts/$attempt/jobs" \
+              --jq '[.jobs[] | select(.conclusion == "cancelled" and (.runner_name // "") == "")] | length')
+            if [ "$conclusion" != failure ] || [ "$stuck" = 0 ]; then
+              echo "Attempt $attempt ended $conclusion with every job on a runner: nothing to retry."
+              exit 0
+            fi
+            head=$(gh api "repos/$HEAD_REPO/branches/$BRANCH" --jq .commit.sha 2>/dev/null || true)
+            if [ "$head" != "$SHA" ]; then
+              echo "$BRANCH has moved on from $SHA: no retry."
+              exit 0
+            fi
+            echo "Attempt $attempt got no runner: re-run $try of 3."
+            gh run rerun "$RUN" --failed
+            sleep 15
+            gh run watch "$RUN" --interval 30 > /dev/null || true
+          done

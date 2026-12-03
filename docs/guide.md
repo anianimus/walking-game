@@ -47,6 +47,7 @@ An app signed with a free Apple Account stops opening after 7 days; press Run ag
 
 After changing the web code, run `npm run ios:sync` (build and copy) before running from Xcode again.
 CI builds the iPhone app on every pull request, and uploads `main` to TestFlight on every push (`.github/workflows/ios.yml`, ADR 0016).
+A run that GitHub cancels because no Mac runner was free runs again by itself (`.github/workflows/ios-retry.yml`, ADR 0031).
 
 ### Upload to TestFlight
 

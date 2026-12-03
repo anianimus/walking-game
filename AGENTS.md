@@ -100,7 +100,7 @@ Every change keeps these invariants:
   Real GPS is tested only in the iPhone app, run from Xcode or installed from TestFlight.
 - `npm run ios:testflight` uploads a build to TestFlight with an App Store Connect API key from the environment (ADR 0016).
   `xcodebuild` resolves Swift packages in a sandbox of its own, so run it outside any other sandbox.
-- CI: `.github/workflows/ios.yml` tests and builds the iPhone app on every pull request, and uploads `main` to TestFlight on every push; `.github/workflows/pages.yml` deploys `main` to GitHub Pages as the public demo.
+- CI: `.github/workflows/ios.yml` tests and builds the iPhone app on every pull request, and uploads `main` to TestFlight on every push; `.github/workflows/ios-retry.yml` re-runs it when no Mac runner was free; `.github/workflows/pages.yml` deploys `main` to GitHub Pages as the public demo.
 - Commit subjects and pull request titles are plain imperative sentences that say what changes for the walker, as `git log` shows.
 
 ## Code: lazy senior developer
