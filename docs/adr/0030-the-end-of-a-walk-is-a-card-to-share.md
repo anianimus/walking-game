@@ -1,4 +1,4 @@
-# 0028 - The end of a walk is a card to share
+# 0030 - The end of a walk is a card to share
 
 Status: accepted
 

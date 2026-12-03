@@ -28,7 +28,6 @@
         var cap = window.Capacitor, sim = !(cap && cap.isNativePlatform && cap.isNativePlatform());
         // The demo walk keeps its own records, apart from real ones.
         var sfx = sim ? '-ny' : '';
-        if (sim) h.classList.add('wl-sim');
         window.__wl = { sim: sim, sfx: sfx, tapped: 0, app: null };
         // Who walks, picked in the settings (ADR 0022): the start screen shows him (src/ui/settings.ts).
         var set = json('wl-settings'), who = set && set.walker;
@@ -204,15 +203,15 @@
         transition: opacity 0.9s ease;
       }
 
-      /* ---- First open, no map behind yet: Mr Sparkles in the fog (ADR 0012) ----
+      /* ---- Before every walk: Mr Sparkles in the fog (ADR 0012, ADR 0029) ----
          He wanders over a fogged picture of the demo city, a drag moves him, and where he has been
          stays lit. The script at the end of the body brings it to life; before it runs he floats in
          the night with his flashlight on. */
       .wl-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; touch-action: none; cursor: grab; }
       .wl-scene:active { cursor: grabbing; }
-      /* Behind your own map it hides; the demo shows him before every walk (ADR 0025), and its
-         summary shows the map. */
-      .wl-has-map:not(.wl-sim) .wl-scene, .wl-sim .wl-splash:has(.wl-summary) .wl-scene { display: none; }
+      /* He covers your map before every walk, in the app and the demo alike; the summary after a
+         walk shows the map (ADR 0029). */
+      .wl-splash:has(.wl-summary) .wl-scene { display: none; }
       /* At two thirds of the capture's pixels the blocks read as blocks; --cx/--cy is where he wanders. */
       .wl-scene[data-live] { background: #15152e url(/welcome.jpg) no-repeat calc(var(--cx) - 260px) calc(var(--cy) - 300px) / 520px auto; }
       .wl-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -258,7 +257,7 @@
       @keyframes wl-blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(0.12); } }
       @keyframes wl-swell { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.22); } }
 
-      /* After a walk: its new streets, large, its one special moment above them, and your walks so far (ADR 0028). */
+      /* After a walk: its new streets, large, its one special moment above them, and your walks so far (ADR 0030). */
       .wl-sum { display: none; width: 100%; flex-direction: column; align-items: center; text-align: center; }
       .wl-summary .wl-sum { display: flex; }
       .wl-hero { margin: 0; font: 400 96px/0.9 var(--serif); letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; }
@@ -357,7 +356,7 @@
         .wl-fine { margin-top: 10px; }
       }
 
-      /* ---- Walk view: only the map. A tap shows this small card by lantern light, for a few seconds. ---- */
+      /* ---- Walk view: only the map. A tap shows this small card and the moon button by lantern light, for a few seconds. ---- */
       .wl-hud {
         position: fixed;
         left: 50%;
@@ -436,12 +435,13 @@
       @media (prefers-reduced-motion: reduce) {
         .wl-splash, .wl-splash::before, .wl-hud, .wl-toast, .wl-credit { transition: none; }
       }
-      /* ---- Settings (ADR 0022): a moon button on the start screen opens "Your walk". ---- */
+      /* ---- Settings (ADR 0022, ADR 0028): a moon button opens "Your walk", on the start screen
+         and, during a walk, with the tap card. ---- */
       .wl-set-open {
-        position: absolute;
+        position: fixed;
         top: calc(var(--top) + 14px);
         right: 18px;
-        z-index: 2;
+        z-index: 11;
         display: grid;
         place-items: center;
         width: 44px;
@@ -452,7 +452,11 @@
         background: rgba(24, 24, 54, 0.7);
         -webkit-backdrop-filter: blur(8px);
         backdrop-filter: blur(8px);
+        transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0s;
       }
+      /* During a walk it comes and goes with the tap card, under the notices. */
+      .wl-walking .wl-set-open { z-index: 5; }
+      .wl-walking .wl-hud[hidden] ~ .wl-set-open { opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s; }
       .wl-set-open:focus-visible, .wl-set button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
       .wl-set {
         position: fixed;
@@ -504,7 +508,7 @@
       .wl-set__clear:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
       .wl-set__reset { margin-left: auto; padding: 0; border: 0; background: none; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
       @media (prefers-reduced-motion: reduce) {
-        .wl-set, .wl-set__sheet { transition: none; }
+        .wl-set, .wl-set__sheet, .wl-set-open, .wl-walking .wl-hud[hidden] ~ .wl-set-open { transition: none; }
       }
       .wl-fatal { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; background: var(--bg); }
       .wl-fatal h2 { margin: 0; font: 400 34px/1.1 var(--serif); color: var(--ink); }
@@ -515,9 +519,6 @@
     <div id="map" class="wl-map"></div>
 
     <main id="splash" class="wl-splash">
-      <button class="wl-set-open" id="wl-set-open" type="button" aria-label="Settings" aria-haspopup="dialog">
-        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M13.8 2.6A7.6 7.6 0 1 0 17.4 12 6 6 0 0 1 13.8 2.6Z" fill="none" stroke="#efeaff" stroke-width="1.6" stroke-linejoin="round" /></svg>
-      </button>
       <div class="wl-scene" id="wl-scene" aria-hidden="true">
         <canvas class="wl-scene__warm"></canvas>
         <canvas class="wl-scene__fog"></canvas>
@@ -623,6 +624,10 @@
       <p class="wl-hud__fig"><b id="wl-hud-steps">0</b><span>steps</span></p>
       <button class="wl-hud__end" id="wl-end" type="button">End</button>
     </div>
+    <!-- After the tap card, so its CSS can show the moon button with the card during a walk. -->
+    <button class="wl-set-open" id="wl-set-open" type="button" aria-label="Settings" aria-haspopup="dialog">
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M13.8 2.6A7.6 7.6 0 1 0 17.4 12 6 6 0 0 1 13.8 2.6Z" fill="none" stroke="#efeaff" stroke-width="1.6" stroke-linejoin="round" /></svg>
+    </button>
     <p class="wl-credit" id="wl-credit" hidden>
       <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ·
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
@@ -703,10 +708,8 @@
         }
         var W = 0, H = 0, cx = 0, cy = 0, ax = 0, ay = 0, low = 0;
         var x = 0, y = 0, tx = 0, ty = 0, dx = 0, dy = -1, held = -1e9, last = 0, on = false, drawn = false;
-        var sim = window.__wl && window.__wl.sim;
         function visible() {
-          if (h.classList.contains('wl-walking')) return false;
-          return sim ? !card.classList.contains('wl-summary') : !h.classList.contains('wl-has-map');
+          return !h.classList.contains('wl-walking') && !card.classList.contains('wl-summary');
         }
         // He keeps to the night above the card, wandering around its middle.
         function size() {
@@ -793,7 +796,7 @@
           requestAnimationFrame(frame);
           step(t);
         }
-        // Runs while the scene shows: from the first open, and again if a walk never got going.
+        // Runs while the scene shows: on every open, and again when the start screen comes back without a summary.
         function wake() {
           if (on || !visible()) return;
           on = true;

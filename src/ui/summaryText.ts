@@ -46,7 +46,7 @@ export function newOnMap(
   };
 }
 
-/** The summary's large number and its unit: the new streets, or the distance when none was lit (ADR 0028). */
+/** The summary's large number and its unit: the new streets, or the distance when none was lit (ADR 0030). */
 export function heroOf(walk: { distanceM: number; newStreets: readonly string[] }): { value: string; unit: string } {
   const n = walk.newStreets.length;
   return n ? { value: String(n), unit: n === 1 ? 'new street' : 'new streets' } : distanceParts(walk.distanceM);
@@ -87,7 +87,7 @@ function streak(t: number, walks: readonly WalkLike[]): number {
 }
 
 /**
- * The one special thing about a walk, for the line above the summary (ADR 0028), or null.
+ * The one special thing about a walk, for the line above the summary (ADR 0030), or null.
  * `before`: the walks kept before it. `streets`: the streets lit in all, this walk's included.
  */
 export function badgeOf(walk: WalkLike, before: readonly WalkLike[], streets: number): string | null {

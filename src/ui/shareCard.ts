@@ -4,7 +4,7 @@ import { hueOf } from '../map/fog/geometry';
 import type { Theme } from '../theme';
 import { drawWalker, poseAt, type Walker } from './ghost';
 
-/** What the share image shows (ADR 0028): never a base map, a street name or a coordinate. */
+/** What the share image shows (ADR 0030): never a base map, a street name or a coordinate. */
 export interface ShareCard {
   /** Lit pieces around the walk, and the walk's id: its own pieces draw bright, the rest dim. */
   pieces: readonly LitPiece[];
@@ -149,7 +149,7 @@ function drawStreets(c: CanvasRenderingContext2D, d: ShareCard, bbox: BBox, them
 /**
  * Hands the image to the phone's share sheet; a browser that cannot share files downloads it.
  * ponytail: the iPhone app trusts its web view's Web Share for files; where that is missing, the
- * download does nothing visible, and the upgrade is `@capacitor/share` (ADR 0028).
+ * download does nothing visible, and the upgrade is `@capacitor/share` (ADR 0030).
  */
 export async function shareFile(file: File): Promise<void> {
   const data = { files: [file] };

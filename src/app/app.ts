@@ -162,7 +162,7 @@ export async function startApp(): Promise<void> {
   /** Blocks unlocked on this walk: houses beside them that load later still light up. */
   const walkBlocks = new Set<string>();
   let walks: WalkRecord[] = [];
-  /** The share image of the last walk's summary (ADR 0028). */
+  /** The share image of the last walk's summary (ADR 0030). */
   let card: Promise<File> | null = null;
   let session: ActiveSession | null = null;
   let walkAlong: WalkAlong | null = null;
@@ -711,7 +711,7 @@ export async function startApp(): Promise<void> {
   }
 
   /**
-   * The share image of the walk that just ended (ADR 0028), drawn once the camera has settled
+   * The share image of the walk that just ended (ADR 0030), drawn once the camera has settled
    * behind the summary, so a tap on Share hands it over at once.
    */
   function shareCardOf(s: ActiveSession, rec: WalkRecord, badge: string | null): Promise<File> {
