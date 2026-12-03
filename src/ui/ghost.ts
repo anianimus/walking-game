@@ -7,6 +7,9 @@
  *
  * The walker may pick another character for him (ADR 0022): a moon moth or a lantern snail. They
  * share his moments and faces, each with his own body, face position, light and shadow (WALKERS).
+ *
+ * When he has something to say (a mood: riding, a weak signal, standing a while), the camera comes
+ * close, he grows and a bubble over him says it (ADR 0032); riding, he sits in a tram.
  */
 
 /** His colours: body, eyes and mouth, blush, and his light. */
@@ -17,7 +20,7 @@ export interface GhostInk {
   moon: string;
 }
 
-export type Feeling = 'walk' | 'claim' | 'still' | 'sleep' | 'tap';
+export type Feeling = 'walk' | 'claim' | 'still' | 'sleep' | 'tap' | 'ride';
 
 export type Walker = 'ghost' | 'moth' | 'snail';
 
@@ -44,6 +47,10 @@ export interface Pose {
   /** How far and how fast the hem sways (units, rad/s). */
   hemAmp: number;
   hemSpeed: number;
+  /** How solid he is, 0..1: a weak signal fades him. */
+  alpha: number;
+  /** How much of the tram around him shows, 0..1. */
+  tram: number;
   face: Mark[];
 }
 
@@ -51,6 +58,32 @@ export interface Pose {
 export const CLAIM_S = 1.9;
 export const TAP_S = 1.4;
 export const SLEEP_S = 9;
+
+/** What he has to say (ADR 0032). */
+export type Mood = 'ride' | 'weak' | 'lost' | 'ready' | 'still' | 'sleep';
+
+/** His words for each mood: the first line leads. */
+export const SAY: Record<Mood, string> = {
+  ride: 'Whoa, too fast!\nI light streets only on foot.',
+  weak: 'I can hardly see you.\nWeak GPS, so streets wait.',
+  lost: 'Where did you go?\nLooking for GPS…',
+  ready: 'Ready?\nStreets light up as you walk.',
+  still: 'Taking a break?\nStreets light up again when you walk.',
+  sleep: 'Zzz…\nTake a step to wake me.',
+};
+
+/**
+ * His mood, the most pressing first: riding, a weak or lost signal, then standing still (`Stand`;
+ * before the walk's first step he is ready, later he takes a break). `asleep` is what he shows, so
+ * a tap that wakes him also ends his "Zzz". Null: nothing to say, walk on.
+ */
+export function moodOf(riding: boolean, signal: 'weak' | 'lost' | null, standing: boolean, walked: boolean, asleep: boolean): Mood | null {
+  if (riding) return 'ride';
+  if (signal) return signal;
+  if (!standing) return null;
+  if (asleep) return 'sleep';
+  return walked ? 'still' : 'ready';
+}
 
 const EX = [34.4, 39.8], EY = 36, RX = 1.55, RY = 2.15;
 const f = (n: number) => +n.toFixed(2);
@@ -99,6 +132,9 @@ function faceAt(kind: Feeling, dx: number, dy: number, bl: number, now: number, 
       return [shut(a, y), shut(b, y), dot(mx, my + 0.5, 0.6, 0.55 + (calm ? 0 : 0.3 * Math.sin(now * 1.1)))];
     case 'tap':
       return [gt(a, y), lt(b, y), line(`M${f(mx - 1.5)} ${f(my + 0.4)}Q${f(mx - 0.75)} ${f(my - 0.5)} ${f(mx)} ${f(my + 0.4)}Q${f(mx + 0.75)} ${f(my + 1.3)} ${f(mx + 1.5)} ${f(my + 0.4)}`, 0.9)];
+    case 'ride':
+      // Whoa: wide eyes, a round mouth, flushed.
+      return [...dots(1.85, 2.6), ...blush, dot(mx, my + 0.5, 1.15, 1.55)];
     default:
       return [...dots(RX, RY), smile];
   }
@@ -112,13 +148,22 @@ export function poseAt(kind: Feeling, t: number, now: number, calm: boolean, who
   const float = (amp = 1.6, speed = 2.4) => (calm ? 0 : Math.sin(now * speed) * amp);
   const [ox, oy] = WALKERS[who].eyes;
   const face = (k: Feeling, dx: number, dy: number, bl: number, n: number, c: boolean) => faceAt(k, dx + ox, dy + oy, bl, n, c);
-  const p: Pose = { dx: 0, dy: float(), rot: 0, sx: 1, sy: 1, glow: 0.6, bright: 0, hemAmp: 1.6, hemSpeed: 6, face: [] };
+  const p: Pose = { dx: 0, dy: float(), rot: 0, sx: 1, sy: 1, glow: 0.6, bright: 0, hemAmp: 1.6, hemSpeed: 6, alpha: 1, tram: 0, face: [] };
   const bl = blink(now);
   if (kind === 'walk') {
     p.rot = calm ? 0 : 7;
     p.hemAmp = 2.4;
     p.hemSpeed = 9;
     p.face = face('walk', 0.3, 0, bl, now, calm);
+  } else if (kind === 'ride') {
+    // In the tram: he leans back in the wind and bumps along with it.
+    p.dy = calm ? 0 : Math.sin(now * 19) * 0.45 + Math.sin(now * 7.3) * 0.35;
+    p.rot = calm ? 0 : -6;
+    p.glow = 0.95;
+    p.hemAmp = 3.2;
+    p.hemSpeed = 15;
+    p.tram = 1;
+    p.face = face('ride', 0.3, -0.4, bl, now, calm);
   } else if (kind === 'claim') {
     // He stretches up and glows brighter, then settles back over the rest of the moment.
     const k = t < 0.35 ? sm(t / 0.35) : 1 - sm((t - 0.35) / (CLAIM_S - 0.35));
@@ -167,7 +212,15 @@ export function hemPath(s: number): string {
 export function mixPose(a: Pose, b: Pose, k: number): Pose {
   if (k >= 1) return b;
   const m = (x: number, y: number) => x + (y - x) * k;
-  return { ...b, dx: m(a.dx, b.dx), dy: m(a.dy, b.dy), rot: m(a.rot, b.rot), sx: m(a.sx, b.sx), sy: m(a.sy, b.sy), glow: m(a.glow, b.glow), bright: m(a.bright, b.bright), hemAmp: m(a.hemAmp, b.hemAmp) };
+  return {
+    ...b, dx: m(a.dx, b.dx), dy: m(a.dy, b.dy), rot: m(a.rot, b.rot), sx: m(a.sx, b.sx), sy: m(a.sy, b.sy), glow: m(a.glow, b.glow),
+    bright: m(a.bright, b.bright), hemAmp: m(a.hemAmp, b.hemAmp), alpha: m(a.alpha, b.alpha), tram: m(a.tram, b.tram),
+  };
+}
+
+/** With a weak or lost signal he fades to about half and flickers, his light low (ADR 0032). */
+export function faint(p: Pose, now: number, calm: boolean): Pose {
+  return { ...p, alpha: calm ? 0.55 : 0.55 + 0.14 * Math.sin(now * 5) + 0.07 * Math.sin(now * 17), glow: p.glow * 0.4 };
 }
 
 /** Mixes a #rrggbb colour toward white by k. */
@@ -272,11 +325,100 @@ export const WALKERS: Record<Walker, WalkerShape> = {
   },
 };
 
+/** The tram's roof and body in two of the moon tints (theme.fog.hues). */
+const TRAM_ROOF = '#d6d0ff', TRAM_BODY = '#b2bcfa';
+
+/**
+ * The tram he rides (ADR 0032), around his box, `t` of it showing and `bump` units down: wind
+ * behind him, a pantograph that sparks on its wire, roof and window posts, a lower panel with a
+ * rose stripe that hides his hem, a headlight and wheels. `now` (s) moves the wind, the spark and
+ * the wheels; 0 holds them still.
+ */
+function drawTram(c: CanvasRenderingContext2D, t: number, bump: number, now: number, ink: WalkerInk): void {
+  const fill = (d: string, color: string | CanvasGradient) => {
+    c.fillStyle = color;
+    c.fill(new Path2D(d));
+  };
+  c.save();
+  c.lineCap = c.lineJoin = 'round';
+  c.strokeStyle = TRAM_ROOF;
+  c.lineWidth = 1.4;
+  for (let i = 0; i < 4; i++) {
+    const u = (now * 3.2 + i * 0.37) % 1, x = 2 - 12 * u, y = [21, 31, 42, 53][i] + bump;
+    c.globalAlpha = t * 0.55 * (1 - u);
+    c.beginPath();
+    c.moveTo(x - 6, y);
+    c.lineTo(x, y);
+    c.stroke();
+  }
+  // The wire fades out at both ends, inside his canvas.
+  const wire = c.createLinearGradient(-14, 0, 78, 0);
+  wire.addColorStop(0, TRAM_ROOF + '00');
+  wire.addColorStop(0.2, TRAM_ROOF + '73');
+  wire.addColorStop(0.8, TRAM_ROOF + '73');
+  wire.addColorStop(1, TRAM_ROOF + '00');
+  c.globalAlpha = t;
+  c.strokeStyle = wire;
+  c.lineWidth = 0.8;
+  c.beginPath();
+  c.moveTo(-14, -1.2);
+  c.lineTo(78, -1.2);
+  c.stroke();
+  c.translate(0, bump);
+  c.globalAlpha = t * 0.55;
+  c.fillStyle = '#05050f';
+  c.beginPath();
+  c.ellipse(32, 67.5, 30, 1.8, 0, 0, 2 * Math.PI);
+  c.fill();
+  c.globalAlpha = t;
+  c.strokeStyle = TRAM_ROOF;
+  c.lineWidth = 1.5;
+  c.stroke(new Path2D('M29 13L36 6.5L31 0M26.5 -0.4H36.5'));
+  // The spark where the pantograph meets the wire.
+  const k = now ? 0.6 + 0.4 * Math.abs(Math.sin(now * 23) * Math.sin(now * 5.1)) : 0.6, s = 2.6 * k;
+  const spark = c.createRadialGradient(31.5, -1, 0, 31.5, -1, 7);
+  spark.addColorStop(0, `rgba(255,255,255,${f(0.95 * k)})`);
+  spark.addColorStop(1, ink.moon + '00');
+  c.fillStyle = spark;
+  c.fillRect(24, -8, 15, 14);
+  fill(`M31.5 ${f(-1 - s)}L32.2 -1.7L${f(31.5 + s)} -1L32.2 -0.3L31.5 ${f(-1 + s)}L30.8 -0.3L${f(31.5 - s)} -1L30.8 -1.7Z`, '#fff');
+  fill('M4.6 12.5H59.4A2.6 2.6 0 0 1 59.4 18H4.6A2.6 2.6 0 0 1 4.6 12.5Z', TRAM_ROOF);
+  fill('M4 17.5h4.5v31H4ZM56 17.5h4.5v31H56Z', TRAM_BODY);
+  fill('M5 48H59Q62.5 48 62.5 51.5V58Q62.5 61.5 59 61.5H5Q1.5 61.5 1.5 58V51.5Q1.5 48 5 48Z', TRAM_BODY);
+  fill('M1.5 51.5h61v2.2h-61Z', ink.rose);
+  c.globalAlpha = t * 0.35;
+  fill('M9 55.5h7v4.5H9ZM46 55.5h7v4.5H46Z', ink.eye);
+  // The headlight and its light ahead.
+  const beam = c.createLinearGradient(62, 0, 78, 0);
+  beam.addColorStop(0, 'rgba(255,255,255,0.55)');
+  beam.addColorStop(1, 'rgba(255,255,255,0)');
+  c.globalAlpha = t;
+  fill('M62 57L78 53.5V63L62 59.5Z', beam);
+  fill('M59.3 58.3a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0', '#fff');
+  c.fillStyle = ink.eye;
+  c.strokeStyle = TRAM_BODY;
+  c.lineWidth = 1.6;
+  for (const x of [15, 49]) {
+    const a = now * 14, ax = Math.cos(a) * 2.4, ay = Math.sin(a) * 2.4;
+    c.beginPath();
+    c.arc(x, 62.5, 4, 0, 2 * Math.PI);
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.moveTo(x + ax, 62.5 + ay);
+    c.lineTo(x - ax, 62.5 - ay);
+    c.stroke();
+  }
+  c.restore();
+}
+
 /**
  * Draws a walker on a canvas whose transform maps his 64-unit box, his light behind him, his
- * shadow under him. `sway` is where his hem, wings or feelers are, −1..1.
+ * shadow under him, and his tram while he rides. `sway` is where his hem, wings or feelers are,
+ * −1..1; `now` (s) moves the tram's wind, spark and wheels. His `alpha` is for the caller to apply
+ * to the whole drawing: drawn faint shape by shape, his outline would show through his body.
  */
-export function drawWalker(c: CanvasRenderingContext2D, who: Walker, p: Pose, sway: number, base: GhostInk): void {
+export function drawWalker(c: CanvasRenderingContext2D, who: Walker, p: Pose, sway: number, base: GhostInk, now = 0): void {
   const w = WALKERS[who], ink: WalkerInk = { ...base, ...w.ink };
   const dy = p.dy * w.lift, g = Math.max(0, p.glow), lift = Math.max(-6, Math.min(5, dy));
   // His light.
@@ -287,8 +429,8 @@ export function drawWalker(c: CanvasRenderingContext2D, who: Walker, p: Pose, sw
   c.globalAlpha = Math.min(1, g);
   c.fillStyle = halo;
   c.fillRect(hx - r, hy - r, 2 * r, 2 * r);
-  // His shadow, smaller as he floats up.
-  c.globalAlpha = 0.55;
+  // His shadow, smaller as he floats up; in the tram, the tram's.
+  c.globalAlpha = 0.55 * (1 - p.tram);
   c.fillStyle = '#05050f';
   c.beginPath();
   c.ellipse(32, 63, w.shadow * (1 + lift / 24), 1.6, 0, 0, 2 * Math.PI);
@@ -320,4 +462,6 @@ export function drawWalker(c: CanvasRenderingContext2D, who: Walker, p: Pose, sw
     }
   }
   c.restore();
+  if (p.tram > 0.01) drawTram(c, p.tram, dy, now, ink);
+  c.globalAlpha = 1;
 }

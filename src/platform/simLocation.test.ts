@@ -3,7 +3,7 @@ import type { Block } from '../core/blocks';
 import type { Fix } from '../core/types';
 import { bboxOfCoords, metresPerDegree } from '../geo/geo';
 import { GridIndex } from '../geo/spatialIndex';
-import { createSimLocation, nextBlock } from './simLocation';
+import { createSimLocation, MOMENTS, nextBlock } from './simLocation';
 
 // A made-up crossing near Sheridan Square, New York, in ground metres (x east, y north).
 const LON0 = -74.0028, LAT0 = 40.7336, M = metresPerDegree(LAT0);
@@ -72,6 +72,33 @@ describe('createSimLocation', () => {
     const last = fixes[fixes.length - 1];
     expect(last.speed).toBeGreaterThan(0);
     expect(toX(last.lon)).toBeGreaterThan(45);
+  });
+
+  it('stands, rides and loses its signal in its windows, so Mr Sparkles shows them', async () => {
+    vi.useFakeTimers();
+    // A 2 km route east: it never ends in this test.
+    const sim = createSimLocation(10, [...pt(0, 0), ...pt(2000, 0)]);
+    const fixes: Fix[] = [];
+    const errors: string[] = [];
+    const stop = sim.watch((f) => fixes.push(f), (e) => errors.push(e.kind));
+    await Promise.resolve();
+    vi.advanceTimersByTime(26_000); // 260 steps
+    stop();
+    // The fix of step i of the clock, a second apart (the first comes at once); none while lost.
+    const at = (i: number) => fixes.find((f) => Math.round((f.t - fixes[0].t) / 1000) === i)!;
+    const mid = ([a, b]: readonly [number, number]) => Math.floor((a + b) / 2);
+    expect(at(mid(MOMENTS.stand)).speed).toBe(0);
+    expect(toX(at(MOMENTS.stand[1] - 1).lon)).toBeCloseTo(toX(at(MOMENTS.stand[0] + 1).lon), -1);
+    expect(at(mid(MOMENTS.ride)).speed).toBeGreaterThan(6);
+    expect(at(mid(MOMENTS.weak)).acc).toBeGreaterThan(35);
+    expect(at(MOMENTS.weak[0] - 2).acc).toBeLessThan(35);
+    expect(at(30).speed).toBeCloseTo(1.4, 5);
+    // Lost: a timeout each silent step, and it walks on, so the next fix glides on (under 10 s).
+    expect(at(mid(MOMENTS.lost))).toBeUndefined();
+    expect(errors).toEqual(Array(MOMENTS.lost[1] - MOMENTS.lost[0]).fill('timeout'));
+    const gap = fixes.findIndex((f, i) => i > 0 && f.t - fixes[i - 1].t > 1500);
+    expect(fixes[gap].t - fixes[gap - 1].t).toBeLessThan(10_000);
+    expect(toX(fixes[gap].lon) - toX(fixes[gap - 1].lon)).toBeGreaterThan(7);
   });
 
   it('wanders from the start instead of the route once something is lit', async () => {

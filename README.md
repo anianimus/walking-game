@@ -44,6 +44,8 @@ During the walk you see the map, your walker and the beam of your flashlight.
 Your walker is you on the map.
 Pick your walker in the settings.
 The walker shows what happens on the walk: it leans when you walk, glows when a new street lights, looks around when you stop, dozes when you stand still for a long time, and wobbles when you tap it.
+When you stand still, ride too fast or lose GPS, the map zooms in on the walker and a speech bubble says what happens.
+When you ride, the walker sits in a small tram.
 With reduced motion on, only its face changes.
 
 ---

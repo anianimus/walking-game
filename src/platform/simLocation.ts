@@ -11,13 +11,27 @@ import { SIM_ROUTE } from './simRoute';
  * still look like walking to the filter. Adds GPS-like noise, an occasional inaccurate fix and
  * one glitch jump to exercise the filters. After the route it wanders block by block, so the
  * walk never stops (ADR 0021); once something is lit, a walk wanders from the route's start
- * instead, so each walk takes another way (ADR 0025). Position survives reloads (sessionStorage).
+ * instead, so each walk takes another way (ADR 0025). Now and then it stands, rides and loses its
+ * signal, so Mr Sparkles shows those moments too (MOMENTS, ADR 0032). Position survives reloads
+ * (sessionStorage).
  */
 
 /** Keeps the app's first name, as the database does (ADR 0011); `-ny` since the demo moved (ADR 0021). */
 export const SIM_KEY = 'wanderlight-ny';
 const KEY = SIM_KEY;
 const WALK_MPS = 1.4;
+/**
+ * The demo's moments (ADR 0032), as [from, to) steps of each CYCLE steps of its clock (a fix a
+ * second): it stands, then walks on with no signal, then rides a tram, then sends fixes too
+ * inaccurate to use. The first comes after a minute of walking. The silence stays under the 10 s
+ * after which the walker jumps instead of gliding (Motion), and it says so at once, where the
+ * iPhone app waits 30 s (SILENCE_MS).
+ */
+const CYCLE = 300;
+export const MOMENTS = { stand: [60, 75], lost: [105, 113], ride: [150, 185], weak: [240, 256] } as const;
+const RIDE_MPS = 7.5;
+const WEAK_ACC_M = 48;
+const during = (step: number, [from, to]: readonly [number, number]) => step % CYCLE >= from && step % CYCLE < to;
 /** A block with a point this close to where a leg ends joins it: street lines meet a little apart at some crossings. */
 const JOIN_M = 4;
 /** A turn sharper than this goes back the way the walk came. */
@@ -138,20 +152,20 @@ export function createSimLocation(
     };
   };
 
-  const fixAt = (step: number, moving: boolean): Fix => {
+  const fixAt = (step: number, moving: boolean, mps = WALK_MPS): Fix => {
     const p = at(state.dist);
     const m = metresPerDegree(p.lat);
     let acc = 6 + rand(step) * 7;
     let dx = (rand(step + 0.31) - 0.5) * 5;
     let dy = (rand(step + 0.67) - 0.5) * 5;
-    if (step > 0 && step % 97 === 0) acc = 48; // weak fix: must be ignored
+    if ((step > 0 && step % 97 === 0) || during(step, MOMENTS.weak)) acc = WEAK_ACC_M; // weak fix: must be ignored
     if (step === 140) dy += 260; // glitch: must be ignored
     return {
       lon: p.lon + dx / m.lon,
       lat: p.lat + dy / m.lat,
       acc,
       t: now(),
-      speed: moving ? WALK_MPS : 0,
+      speed: moving ? mps : 0,
       heading: moving ? p.heading : null,
     };
   };
@@ -160,7 +174,7 @@ export function createSimLocation(
     kind: 'sim',
     badge: factor === 1 ? 'SIM' : `SIM ×${factor}`,
     now,
-    watch(onFix) {
+    watch(onFix, onError) {
       // A walk not yet begun, in a city with lights: no loop again, but a wander from its start.
       if (next && dark && state.step === 0 && !state.leg && !dark()) {
         state.leg = [route[0], route[1], route[0], route[1]];
@@ -177,10 +191,12 @@ export function createSimLocation(
             path = line(leg);
           }
         }
-        const moving = state.dist < path.total;
-        if (moving) state.dist = Math.min(path.total, state.dist + WALK_MPS * (0.9 + rand(state.step + 0.5) * 0.2));
+        const moving = state.dist < path.total && !during(state.step, MOMENTS.stand);
+        const mps = during(state.step, MOMENTS.ride) ? RIDE_MPS : WALK_MPS;
+        if (moving) state.dist = Math.min(path.total, state.dist + mps * (0.9 + rand(state.step + 0.5) * 0.2));
         state.step++;
-        onFix(fixAt(state.step, moving));
+        if (during(state.step, MOMENTS.lost)) onError({ kind: 'timeout', message: 'No position for a while' });
+        else onFix(fixAt(state.step, moving, mps));
         save();
       };
       const id = setInterval(tick, 1000 / factor);
