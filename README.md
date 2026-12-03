@@ -79,7 +79,9 @@ Put the phone in your pocket, and when you look again, the streets you walked li
 ## Your walk in three numbers
 
 Tap the map for the time, the distance, and an estimate of your steps, and to end the walk.
-The summary shows the same three numbers and the streets you lit.
+The summary leads with the streets you lit, shows the same three numbers, and counts your streets, steps and walks so far.
+A walk's special moment, such as your 100th street, your longest walk or a walk under the full moon, gets a badge.
+Share draws a picture of your lit streets and numbers on the phone, with no map or street names under them, for the share sheet.
 
 ---
 
