@@ -21,7 +21,7 @@ import { nameLines } from '../map/names';
 import { createCompass } from '../platform/compass';
 import type { LocationError, LocationProvider } from '../platform/location';
 import { isNativeApp } from '../platform/native';
-import { createSimLocation, nextBlock, SIM_KEY, simFactor } from '../platform/simLocation';
+import { createSimLocation, nextBlock, SIM_KEY, simFactor, type SimMoment } from '../platform/simLocation';
 import { SIM_ROUTE } from '../platform/simRoute';
 import { deleteStorage, openStorage, persistStorage } from '../platform/storage';
 import { WakeLockKeeper } from '../platform/wakeLock';
@@ -208,10 +208,23 @@ export async function startApp(): Promise<void> {
       applySettings(theme, s);
       view.puck.walker = s.walker;
     },
-    // The demo picks what its walk does (ADR 0034) and can start dark again (ADR 0025); the iPhone
-    // app's lit streets are for good.
-    demoWalk ? { clear: () => void clearDemo(), walk: demoWalk } : undefined,
+    // The demo can start dark again (ADR 0025); the iPhone app's lit streets are for good.
+    sim ? () => void clearDemo() : undefined,
   );
+  // During a demo walk, buttons on the map pick what it does, to see each of his moments (ADR 0034).
+  if (demoWalk) {
+    const box = document.getElementById('wl-moments')!;
+    const press = () => {
+      for (const b of box.querySelectorAll<HTMLElement>('[data-moment]')) b.setAttribute('aria-pressed', String(b.dataset.moment === demoWalk.moment));
+    };
+    box.hidden = false;
+    box.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-moment]');
+      if (b) demoWalk.moment = b.dataset.moment as SimMoment;
+      press();
+    });
+    press();
+  }
   // Once the streets around are drawn, show them behind the start screen. Before the first walk
   // (the demo's too), Mr Sparkles waits there in the fog instead (ADR 0012).
   if (known) view.map.once('idle', () => splash.overMap(true));

@@ -1,4 +1,3 @@
-import type { SimMoment } from '../platform/simLocation';
 import type { Theme } from '../theme';
 import { drawWalker, type GhostInk, poseAt, WALKERS, type Walker } from './ghost';
 
@@ -86,8 +85,7 @@ const HOUSES: number[][] = [];
  * The settings sheet, "Your walk": its markup is in index.html, opened by the moon button on the
  * start screen, and during a walk with the tap card (ADR 0028). The characters are cards; the flashlight is a picture of the beam whose bright
  * corner you drag, up for reach and sideways for width, with two sliders for the keyboard and
- * screen readers. In the demo, it also picks what the demo walk does (ADR 0034) and can clear the
- * lit streets (ADR 0025).
+ * screen readers. In the demo, it can also clear the lit streets (ADR 0025).
  */
 export class SettingsSheet {
   private el = byId('wl-set');
@@ -102,13 +100,9 @@ export class SettingsSheet {
     private s: Settings,
     private ink: GhostInk,
     private onChange: (s: Settings) => void,
-    demo?: { clear: () => void; walk: { moment: SimMoment } },
+    onClear?: () => void,
   ) {
-    if (demo) {
-      byId('wl-set-demo').hidden = false;
-      this.moments(demo.walk);
-      this.clearer(demo.clear);
-    }
+    if (onClear) this.clearer(onClear);
     this.opener.addEventListener('click', () => this.open());
     byId('wl-set-done').addEventListener('click', () => this.close());
     // A tap on the night above the sheet closes it too.
@@ -177,6 +171,7 @@ export class SettingsSheet {
     const b = byId<HTMLButtonElement>('wl-set-clear');
     const label = b.textContent;
     let armed = 0;
+    byId('wl-set-demo').hidden = false;
     b.addEventListener('click', () => {
       if (armed) return onClear();
       b.dataset.armed = '';
@@ -187,21 +182,6 @@ export class SettingsSheet {
         b.textContent = label;
       }, 3000);
     });
-  }
-
-  /** "Demo walk": one button per moment, the one the walk does pressed. */
-  private moments(walk: { moment: SimMoment }): void {
-    const box = byId('wl-set-moments');
-    const press = () => {
-      for (const b of box.querySelectorAll<HTMLElement>('[data-moment]')) b.setAttribute('aria-pressed', String(b.dataset.moment === walk.moment));
-    };
-    box.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-moment]');
-      if (!b) return;
-      walk.moment = b.dataset.moment as SimMoment;
-      press();
-    });
-    press();
   }
 
   /** One card per walker, each with his walking pose. */
