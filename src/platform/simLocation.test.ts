@@ -79,12 +79,13 @@ describe('createSimLocation', () => {
     // A 2 km route east: it never ends in this test.
     const sim = createSimLocation(10, [...pt(0, 0), ...pt(2000, 0)]);
     const fixes: Fix[] = [];
-    const stop = sim.watch((f) => fixes.push(f), () => {});
+    const errors: string[] = [];
+    const stop = sim.watch((f) => fixes.push(f), (e) => errors.push(e.kind));
     await Promise.resolve();
     vi.advanceTimersByTime(26_000); // 260 steps
     stop();
-    // fixes[i] is the fix after step i of the clock (the first comes at once).
-    const at = (i: number) => fixes[i];
+    // The fix of step i of the clock, a second apart (the first comes at once); none while lost.
+    const at = (i: number) => fixes.find((f) => Math.round((f.t - fixes[0].t) / 1000) === i)!;
     const mid = ([a, b]: readonly [number, number]) => Math.floor((a + b) / 2);
     expect(at(mid(MOMENTS.stand)).speed).toBe(0);
     expect(toX(at(MOMENTS.stand[1] - 1).lon)).toBeCloseTo(toX(at(MOMENTS.stand[0] + 1).lon), -1);
@@ -92,6 +93,12 @@ describe('createSimLocation', () => {
     expect(at(mid(MOMENTS.weak)).acc).toBeGreaterThan(35);
     expect(at(MOMENTS.weak[0] - 2).acc).toBeLessThan(35);
     expect(at(30).speed).toBeCloseTo(1.4, 5);
+    // Lost: a timeout each silent step, and it walks on, so the next fix glides on (under 10 s).
+    expect(at(mid(MOMENTS.lost))).toBeUndefined();
+    expect(errors).toEqual(Array(MOMENTS.lost[1] - MOMENTS.lost[0]).fill('timeout'));
+    const gap = fixes.findIndex((f, i) => i > 0 && f.t - fixes[i - 1].t > 1500);
+    expect(fixes[gap].t - fixes[gap - 1].t).toBeLessThan(10_000);
+    expect(toX(fixes[gap].lon) - toX(fixes[gap - 1].lon)).toBeGreaterThan(7);
   });
 
   it('wanders from the start instead of the route once something is lit', async () => {

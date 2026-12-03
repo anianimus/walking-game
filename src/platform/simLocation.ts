@@ -22,11 +22,13 @@ const KEY = SIM_KEY;
 const WALK_MPS = 1.4;
 /**
  * The demo's moments (ADR 0032), as [from, to) steps of each CYCLE steps of its clock (a fix a
- * second): it stands, then rides a tram, then sends fixes too inaccurate to use. The first comes
- * after a minute of walking.
+ * second): it stands, then walks on with no signal, then rides a tram, then sends fixes too
+ * inaccurate to use. The first comes after a minute of walking. The silence stays under the 10 s
+ * after which the walker jumps instead of gliding (Motion), and it says so at once, where the
+ * iPhone app waits 30 s (SILENCE_MS).
  */
 const CYCLE = 300;
-export const MOMENTS = { stand: [60, 75], ride: [150, 185], weak: [240, 256] } as const;
+export const MOMENTS = { stand: [60, 75], lost: [105, 113], ride: [150, 185], weak: [240, 256] } as const;
 const RIDE_MPS = 7.5;
 const WEAK_ACC_M = 48;
 const during = (step: number, [from, to]: readonly [number, number]) => step % CYCLE >= from && step % CYCLE < to;
@@ -172,7 +174,7 @@ export function createSimLocation(
     kind: 'sim',
     badge: factor === 1 ? 'SIM' : `SIM ×${factor}`,
     now,
-    watch(onFix) {
+    watch(onFix, onError) {
       // A walk not yet begun, in a city with lights: no loop again, but a wander from its start.
       if (next && dark && state.step === 0 && !state.leg && !dark()) {
         state.leg = [route[0], route[1], route[0], route[1]];
@@ -193,7 +195,8 @@ export function createSimLocation(
         const mps = during(state.step, MOMENTS.ride) ? RIDE_MPS : WALK_MPS;
         if (moving) state.dist = Math.min(path.total, state.dist + mps * (0.9 + rand(state.step + 0.5) * 0.2));
         state.step++;
-        onFix(fixAt(state.step, moving, mps));
+        if (during(state.step, MOMENTS.lost)) onError({ kind: 'timeout', message: 'No position for a while' });
+        else onFix(fixAt(state.step, moving, mps));
         save();
       };
       const id = setInterval(tick, 1000 / factor);

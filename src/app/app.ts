@@ -68,11 +68,13 @@ const STALE_WALK_MS = 3 * 3600_000;
 const FIRST_FIX_WAIT_MS = 8000;
 /**
  * Mr Sparkles' moods (ADR 0032): he rides until a walked step, or this long without a fast one; he
- * stands still while he stays this close (m) to one place, whatever GPS noise nudges him, and the
- * GPS speed stays under walking pace (m/s); his bubble stays up this long (ms).
+ * stands still once he stays this close (m) to one place for CLOSE_S, and goes on standing until
+ * he drifts this far (m) or the GPS speed reaches walking pace (m/s); his bubble stays up this
+ * long (ms).
  */
 const RIDE_HOLD_MS = 60_000;
 const STILL_M = 4;
+const LEAVE_M = 12;
 const WALKING_MPS = 0.8;
 const SAY_MS = 6000;
 const DEG = Math.PI / 180;
@@ -832,7 +834,8 @@ export async function startApp(): Promise<void> {
       fast ||= view.camera.settling;
       // The light comes from you and points where you look (compass), else where you walk.
       const light = sight.frame(now, f);
-      if (!stillAt || distanceM(stillAt.lon, stillAt.lat, f.lon, f.lat) > STILL_M) stillAt = { lon: f.lon, lat: f.lat, t: now };
+      const stillR = stillAt && now - stillAt.t >= CLOSE_S * 1000 ? LEAVE_M : STILL_M;
+      if (!stillAt || distanceM(stillAt.lon, stillAt.lat, f.lon, f.lat) > stillR) stillAt = { lon: f.lon, lat: f.lat, t: now };
       const stillS = (now - stillAt.t) / 1000;
       // Close up, GPS drift no longer walks him: he stands and looks around, then dozes off.
       view.puck.set({ lon: f.lon, lat: f.lat, heading: f.heading, walking: f.moving && stillS < CLOSE_S });
