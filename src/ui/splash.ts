@@ -13,7 +13,7 @@ export interface WalkSummary {
 
 /**
  * The one screen besides the map: one hint and no visible button, where a tap anywhere is Start,
- * over Mr Sparkles in the fog before every walk (ADR 0023, ADR 0028). Its markup
+ * over Mr Sparkles in the fog before every walk (ADR 0023, ADR 0029). Its markup
  * and that scene live in index.html so they paint before any script loads; this drives the
  * screen once the app is up.
  * After a walk it shows, over the map, how far you went and what the walk lit.
@@ -42,7 +42,7 @@ export class Splash {
     (document.activeElement as HTMLElement | null)?.blur?.();
   }
 
-  /** Nothing of the map shows: before every walk, Mr Sparkles in the fog covers it (ADR 0028). */
+  /** Nothing of the map shows: before every walk, Mr Sparkles in the fog covers it (ADR 0029). */
   get coversMap(): boolean {
     return this.visible && !this.card.classList.contains('wl-summary');
   }
