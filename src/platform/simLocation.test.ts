@@ -74,10 +74,11 @@ describe('createSimLocation', () => {
     expect(toX(last.lon)).toBeGreaterThan(45);
   });
 
-  it('stands, rides and loses its signal in its windows, so Mr Sparkles shows them', async () => {
+  it('with Auto, stands, rides and loses its signal in its windows, so Mr Sparkles shows them', async () => {
     vi.useFakeTimers();
     // A 2 km route east: it never ends in this test.
     const sim = createSimLocation(10, [...pt(0, 0), ...pt(2000, 0)]);
+    sim.moment = 'auto';
     const fixes: Fix[] = [];
     const errors: string[] = [];
     const stop = sim.watch((f) => fixes.push(f), (e) => errors.push(e.kind));
@@ -99,6 +100,49 @@ describe('createSimLocation', () => {
     const gap = fixes.findIndex((f, i) => i > 0 && f.t - fixes[i - 1].t > 1500);
     expect(fixes[gap].t - fixes[gap - 1].t).toBeLessThan(10_000);
     expect(toX(fixes[gap].lon) - toX(fixes[gap - 1].lon)).toBeGreaterThan(7);
+  });
+
+  it('only walks by default, and holds the moment the buttons pick', async () => {
+    vi.useFakeTimers();
+    // A 2 km route east: it never ends in this test.
+    const sim = createSimLocation(10, [...pt(0, 0), ...pt(2000, 0)]);
+    const fixes: Fix[] = [];
+    let errors = 0;
+    expect(sim.moment).toBe('walk');
+    const stop = sim.watch((f) => fixes.push(f), () => errors++);
+    await Promise.resolve();
+    /** Holds `m` for `steps` steps of the clock; the fixes it sent. */
+    const run = (m: typeof sim.moment, steps = 20) => {
+      sim.moment = m;
+      fixes.length = errors = 0;
+      vi.advanceTimersByTime(steps * 100);
+      return fixes;
+    };
+    // Through Auto's first stand (steps 60 to 75), it walks on.
+    expect(run('walk', 80).every((f) => f.speed === 1.4)).toBe(true);
+    expect(errors).toBe(0);
+    expect(run('stand').every((f) => f.speed === 0)).toBe(true);
+    expect(run('ride').every((f) => f.speed! > 6)).toBe(true);
+    expect(run('weak').every((f) => f.acc > 35)).toBe(true);
+    expect([run('lost').length, errors]).toEqual([0, 20]);
+    expect(sim.moment).toBe('lost');
+    stop();
+  });
+
+  it('waits where it is with No GPS, so the signal comes back where it went', async () => {
+    vi.useFakeTimers();
+    const sim = createSimLocation(10, [...pt(0, 0), ...pt(2000, 0)]);
+    const fixes: Fix[] = [];
+    const stop = sim.watch((f) => fixes.push(f), () => {});
+    await Promise.resolve();
+    vi.advanceTimersByTime(500);
+    const before = toX(fixes[fixes.length - 1].lon);
+    sim.moment = 'lost';
+    vi.advanceTimersByTime(3000);
+    sim.moment = 'walk';
+    vi.advanceTimersByTime(100);
+    stop();
+    expect(toX(fixes[fixes.length - 1].lon) - before).toBeLessThan(10); // walking on: 40 m
   });
 
   it('wanders from the start instead of the route once something is lit', async () => {

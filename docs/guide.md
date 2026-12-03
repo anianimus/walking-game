@@ -5,8 +5,9 @@
 Only the iPhone app records real walks (ADR 0013).
 In any browser, Mr Sparkles is a demo: Start walks a scripted loop through the West Village in New York and reads nothing live from the phone: it never asks for your location or motion access, and its beam follows the demo walk, not the compass (ADR 0027).
 After the loop the demo walk never stops: at the end of each block it takes the next one, an unlit one when there is one (ADR 0021).
-Every five minutes it stands for 15 s, loses its signal for 8 s, rides for 35 s and has a weak signal for 16 s, so you meet Mr Sparkles' close-ups (ADR 0032).
+It only walks until you pick one of Mr Sparkles' moments, so you meet his close-ups (ADR 0032, ADR 0034).
 Once a street is lit, a walk skips the loop and wanders from its start, so each walk takes another way (ADR 0025).
+During a demo walk, a tap on the map shows buttons at its left edge, with the walk's numbers: Walk, the default, only walks; Stand, Ride, Weak GPS or No GPS holds that moment until the next pick; Auto stands for 15 s, loses its signal for 8 s, rides for 35 s and has a weak signal for 16 s, every five minutes.
 In the demo, the settings sheet has "Clear lit streets", which starts the demo dark again.
 Run `npm run dev` and open **http://localhost:5173**, or **http://localhost:5173/?sim=fast** for 10× speed.
 The demo keeps its own records, apart from real walks, and keeps the screen on while it walks.
